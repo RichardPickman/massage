@@ -1,6 +1,7 @@
 import { CircleNotchIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NewBadge } from '../../../components/NewBadge';
 import { Link } from 'react-router-dom';
 import {
     Alert,
@@ -71,12 +72,15 @@ export const QuizCard = ({ quiz }: QuizCardProps) => {
                 rather than as a header band plus a footer band. */}
             <div className="flex items-start justify-between gap-3 px-(--card-spacing)">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <Link
-                        className="truncate font-medium underline-offset-4 hover:underline"
-                        to={`/quiz/${quiz._id}`}
-                    >
-                        {quiz.title}
-                    </Link>
+                    <div className="flex min-w-0 items-center gap-2">
+                        <Link
+                            className="truncate font-medium underline-offset-4 hover:underline"
+                            to={`/quiz/${quiz._id}`}
+                        >
+                            {quiz.title}
+                        </Link>
+                        {quiz.isNew ? <NewBadge /> : null}
+                    </div>
                     <p className="text-xs text-muted-foreground">
                         {t('quizzes.questions', { count: questionCount })}
                     </p>

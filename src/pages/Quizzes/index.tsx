@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Paginator } from '../../components/Paginator';
 import { Button } from '../../components/ui/button';
 import QuizService from '../../services/Quiz';
+import UserService from '../../services/User';
 import type { QuizSummary } from '../../services/models';
 import type { Page } from '../../services/types';
 import { useAppDispatch, useAppSelector } from '../../store';
@@ -37,6 +38,18 @@ export const Quizzes = () => {
     useLayoutEffect(() => {
         dispatch(setQuizzes(envelope));
     }, [dispatch, envelope]);
+
+    // Both lists mark the visit, and either one is enough: the reader has seen what
+    // is new, whichever page they opened.
+    useEffect(() => {
+        if (!isAuth) {
+            return;
+        }
+
+        UserService.markSeen().catch(() => {
+            // A missed mark only means the badges stay one visit longer.
+        });
+    }, [isAuth]);
 
     // A removal drops the card locally for instant feedback; this reload is what
     // brings total and pages back in line with the server, and the loader's

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useLocation, type RouteObject } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import LectureService from '../../services/Lecture';
+import UserService from '../../services/User';
 import type { Lecture } from '../../services/models';
 import type { ApiResponse, Page } from '../../services/types';
 import { makeStore, renderWithDataRouter, signIn } from '../../test/helpers';
@@ -59,6 +60,48 @@ const renderLectures = (
 describe('Lectures page', () => {
     afterEach(() => {
         vi.restoreAllMocks();
+    });
+
+    it('records the visit once the list is on screen', async () => {
+        // Marking it in the loader - before anything is drawn - would hide the badges
+        // for content the reader never saw.
+        const markSeen = vi
+            .spyOn(UserService, 'markSeen')
+            .mockResolvedValue({} as never);
+
+        vi.spyOn(LectureService, 'getLecturesPage').mockResolvedValue(
+            pageOf([lecture('1')], 1, 1)
+        );
+
+        const store = makeStore();
+
+        signIn(store);
+
+        renderWithDataRouter(routes, { store, route: '/lectures' });
+
+        // Both the card list and the table are in the DOM, so the topic matches twice.
+        await screen.findAllByText('Lecture 1');
+
+        expect(markSeen).toHaveBeenCalledTimes(1);
+    });
+
+    it('marks nothing for a guest', async () => {
+        const markSeen = vi
+            .spyOn(UserService, 'markSeen')
+            .mockResolvedValue({} as never);
+
+        vi.spyOn(LectureService, 'getLecturesPage').mockResolvedValue(
+            pageOf([lecture('1')], 1, 1)
+        );
+
+        renderWithDataRouter(routes, {
+            store: makeStore(),
+            route: '/lectures',
+        });
+
+        await screen.findAllByText('Lecture 1');
+
+        expect(markSeen).not.toHaveBeenCalled();
     });
 
     it('titles the page on the page, not inside a card', async () => {
