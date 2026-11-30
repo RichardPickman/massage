@@ -116,17 +116,23 @@ export const Result = ({ quizId }: ResultProps) => {
             [];
 
         return (
-            <Question
-                key={item.id}
-                currentQuestion={currentQuestion}
-                currentState={{
-                    correctAnswers,
-                    currentAnswers: item.currentAnswers,
-                    isFinished: true,
-                    showAnswers: false,
-                }}
-                onSelect={() => {}}
-            />
+            <div key={item.id} className="flex flex-col">
+                {/* `justify-center` is right for one question on a full screen and
+                    wrong for twelve in a list: each block would be vertically centred
+                    in its own height and the gaps would look like the empty space the
+                    review was reported to have. */}
+                <Question
+                    align="start"
+                    currentQuestion={currentQuestion}
+                    currentState={{
+                        correctAnswers,
+                        currentAnswers: item.currentAnswers,
+                        isFinished: true,
+                        showAnswers: false,
+                    }}
+                    onSelect={() => {}}
+                />
+            </div>
         );
     };
 
@@ -212,7 +218,11 @@ export const Result = ({ quizId }: ResultProps) => {
     }
 
     return (
-        <div className="flex flex-1 flex-col gap-6">
+        // `flex-1` made the review fill the shell's scroll area, so the page owned a
+        // second, longer scrollbar beside the column: the column scrolled 1849px of
+        // content inside an 835px window, and a full-page capture of the document came
+        // back as one screen with the rest blank. The review is a column, not a stage.
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
             <PageHeader
                 back={{ to: '/quiz', label: t('quizzes.backAll') }}
                 kicker={t('result.kicker')}
