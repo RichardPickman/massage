@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { QuestionView } from '../../services/models';
+import { cn } from 'cn';
 import { ButtonHandler, type QuestionViewState } from '../ButtonHandler';
 import { ImageLightbox } from '../ImageLightbox';
 
@@ -8,12 +9,16 @@ interface QuestionProps {
     currentQuestion: QuestionView;
     currentState: QuestionViewState;
     onSelect: (id: string) => void;
+    // `center` is for one question on a full screen; `start` for a list of them,
+    // where centring each block would pad every one to the same height.
+    align?: 'center' | 'start';
 }
 
 export const Question = ({
     currentState,
     currentQuestion,
     onSelect,
+    align = 'center',
 }: QuestionProps) => {
     const { t } = useTranslation();
     const { img } = currentQuestion;
@@ -40,7 +45,15 @@ export const Question = ({
         // screen, not cling to the top of a half-empty card. gap-6 separates the
         // question from its answers; the answers themselves stay tight (gap-2)
         // because they are one group of alternatives.
-        <div className="flex w-full flex-1 flex-col items-center justify-center gap-6">
+        <div
+            className={cn(
+                'flex w-full flex-col items-center gap-6',
+                // One question on an empty screen sits in the middle; a list of twelve
+                // in the review must start at its own top, or every block is padded to
+                // an equal height and the gaps read as empty space.
+                align === 'center' ? 'flex-1 justify-center' : 'justify-start'
+            )}
+        >
             {imageSource ? (
                 <ImageLightbox
                     src={imageSource}
