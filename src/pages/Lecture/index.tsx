@@ -8,10 +8,13 @@ import LectureService from '../../services/Lecture';
 import { isUnauthorised } from '../../services/errors';
 import { useAppDispatch } from '../../store';
 import { setImages } from '../../store/reducers/images';
+import { NewBadge } from '../../components/NewBadge';
 import { ImageSlider } from './ImageSlider';
 
 interface LectureLoaderData {
     images: string[];
+    // Present when the server judged this lecture new for the reader.
+    isNew?: boolean;
 }
 
 export const Lecture = () => {
@@ -22,7 +25,19 @@ export const Lecture = () => {
         dispatch(setImages(loaderData.images));
     }, [dispatch, loaderData.images]);
 
-    return <ImageSlider />;
+    return (
+        <div className="relative flex flex-1 flex-col">
+            {/* The viewer is full-screen, so the badge has no header to live in: a
+                corner mark above the image says it without taking space, and ignores
+                pointer events so it never blocks a slide change. */}
+            {loaderData.isNew ? (
+                <div className="pointer-events-none absolute top-3 left-3 z-10">
+                    <NewBadge />
+                </div>
+            ) : null}
+            <ImageSlider />
+        </div>
+    );
 };
 
 export const loader = async ({ params }: LoaderFunctionArgs) => {
