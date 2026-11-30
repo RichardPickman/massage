@@ -21,6 +21,10 @@ export interface Quiz {
     // Percentage needed to pass. Absent on quizzes created before the field
     // existed, which is why the result view treats "no threshold" as "no verdict".
     threshold?: number;
+    // Decided by the server for this reader; also present on the play view, so an
+    // item opened from a direct link still says it is new.
+    isNew?: boolean;
+    createdAt?: string;
 }
 
 export interface QuizPayload {

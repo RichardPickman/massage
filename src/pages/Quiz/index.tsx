@@ -10,6 +10,7 @@ import { Question } from '../../components/Question';
 import { Result } from '../../components/Result';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
+import { NewBadge } from '../../components/NewBadge';
 import QuizService from '../../services/Quiz';
 import { isUnauthorised } from '../../services/errors';
 import type { Quiz as QuizModel } from '../../services/models';
@@ -43,6 +44,7 @@ export const Quiz = () => {
                     back={{ to: '/quiz', label: t('quizzes.backAll') }}
                     title={quiz.title}
                     description={t('quizzes.emptyQuestions')}
+                    meta={loaderData.isNew ? <NewBadge /> : undefined}
                 />
             </div>
         );
@@ -77,6 +79,7 @@ export const Quiz = () => {
                 title={quiz.title}
                 current={quiz.currentQuestionIndex + 1}
                 total={quiz.questions.length}
+                isNew={loaderData.isNew}
             />
 
             {/* The card is the question, not the page: the header and the controls
