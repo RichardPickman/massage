@@ -27,6 +27,17 @@ describe('LectureForm', () => {
         expect(screen.getByText(/at least one image/)).toBeInTheDocument();
     });
 
+    it('keeps the save control in the header, next to the title', () => {
+        renderForm();
+
+        // Save used to sit under a long form next to the uploader, so the author
+        // scrolled to the bottom and then had to look back up for the result.
+        const header = screen.getByRole('banner');
+        const save = screen.getByRole('button', { name: /Save/ });
+
+        expect(header).toContainElement(save);
+    });
+
     it('leaves a pristine form alone', () => {
         renderForm();
 
