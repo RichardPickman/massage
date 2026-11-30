@@ -16,7 +16,8 @@
         "nextPage": "Go to next page",
         "open": "Open",
         "closeAlert": "Close alert",
-        "questionImage": "Question image"
+        "questionImage": "Question image",
+        "new": "New"
     },
     "nav": {
         "primary": "Primary navigation",
@@ -362,5 +363,13 @@
         "auth.nicknameTaken": "That nickname is already taken, choose another",
         "auth.inviteRequired": "Registering needs a valid invite code",
         "auth.badCredentials": "Wrong email or password"
+    },
+    "home": {
+        "recent": {
+            "title": "Recently added",
+            "description": "The newest lectures and tests on the site.",
+            "lecture": "Lecture",
+            "quiz": "Test"
+        }
     }
 }

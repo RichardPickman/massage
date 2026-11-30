@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
     Link,
     redirect,
@@ -12,6 +13,7 @@ import { isUnauthorised } from '../../services/errors';
 import { Button } from '../../components/ui/button';
 import { PageHeader } from '../../components/PageHeader';
 import LectureService from '../../services/Lecture';
+import UserService from '../../services/User';
 import { useAppSelector } from '../../store';
 import { lectureListState } from '../../utils/lectureList';
 import { pageSearch, readPage } from '../../utils/pagination';
@@ -34,6 +36,18 @@ export const Lectures = () => {
     const { isAuth, user } = useAppSelector((state) => state.auth);
     const revalidator = useRevalidator();
     const location = useLocation();
+
+    // The list is on screen at this point: marking the visit any earlier - on load,
+    // or in the loader - would hide the badges for content the reader never saw.
+    useEffect(() => {
+        if (!isAuth) {
+            return;
+        }
+
+        UserService.markSeen().catch(() => {
+            // A missed mark only means the badges stay one visit longer.
+        });
+    }, [isAuth]);
 
     const canManage = (author?: string) =>
         isAuth && (user?.role === 'admin' || String(author ?? '') === user?.id);

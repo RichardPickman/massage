@@ -35,11 +35,19 @@ export interface QuizSummary {
     questions: string[];
     // Missing on records created before the API started storing the author.
     author?: string;
+    // Present only for quizzes created after the schema gained timestamps; the
+    // 27 that came before have no date, and undated means "never new".
+    createdAt?: string;
+    // Decided by the server: the record appeared after this reader's last visit.
+    isNew?: boolean;
 }
 
 export interface Lecture {
     _id: string;
     topic: string;
+    // Same rule as a quiz: dated records can be new, undated ones cannot.
+    createdAt?: string;
+    isNew?: boolean;
     images: string[];
     teacher: string[];
     lesson: string[];

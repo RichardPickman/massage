@@ -4,6 +4,8 @@ import dayjs from '../../i18n/dayjs';
 export interface LectureRow {
     id: string;
     topic: string;
+    // Passed through from the API: the server decides what is new for this reader.
+    isNew?: boolean;
     lesson: string;
     teacher: string;
     date: string;
@@ -31,4 +33,5 @@ export const getTableRows = (payload: Lecture[]): LectureRow[] =>
         teacher: joinIds(lecture.teacher),
         date: formatLectureDate(lecture.date),
         author: lecture.author,
+        isNew: lecture.isNew,
     }));

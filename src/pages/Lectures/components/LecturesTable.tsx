@@ -8,6 +8,7 @@ import {
     TableHeader,
     TableRow,
 } from '../../../components/ui/table';
+import { NewBadge } from '../../../components/NewBadge';
 import type { LectureListState } from '../../../utils/lectureList';
 import type { LectureRow } from '../helpers';
 import { LectureActions } from './LectureActions';
@@ -40,13 +41,16 @@ export const LecturesTable = ({
                         className="flex flex-col gap-2 rounded-lg border p-3 md:p-4"
                     >
                         <div className="flex items-start justify-between gap-2">
-                            <Link
-                                to={`/lectures/${lecture.id}`}
-                                state={listState}
-                                className="min-w-0 font-medium underline-offset-4 hover:underline"
-                            >
-                                {lecture.topic}
-                            </Link>
+                            <div className="flex min-w-0 items-center gap-2">
+                                <Link
+                                    to={`/lectures/${lecture.id}`}
+                                    state={listState}
+                                    className="min-w-0 font-medium underline-offset-4 hover:underline"
+                                >
+                                    {lecture.topic}
+                                </Link>
+                                {lecture.isNew ? <NewBadge /> : null}
+                            </div>
                             <LectureActions
                                 id={lecture.id}
                                 topic={lecture.topic}
@@ -99,13 +103,16 @@ export const LecturesTable = ({
                         {rows.map((lecture) => (
                             <TableRow key={lecture.id}>
                                 <TableCell>
-                                    <Link
-                                        className="underline underline-offset-4"
-                                        to={`/lectures/${lecture.id}`}
-                                        state={listState}
-                                    >
-                                        {lecture.topic}
-                                    </Link>
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <Link
+                                            className="underline underline-offset-4"
+                                            to={`/lectures/${lecture.id}`}
+                                            state={listState}
+                                        >
+                                            {lecture.topic}
+                                        </Link>
+                                        {lecture.isNew ? <NewBadge /> : null}
+                                    </div>
                                 </TableCell>
                                 <TableCell>{lecture.lesson}</TableCell>
                                 <TableCell>{lecture.teacher}</TableCell>
