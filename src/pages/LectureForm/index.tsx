@@ -2,7 +2,7 @@ import { nanoid } from '@reduxjs/toolkit';
 import { FloppyDiskIcon, ImageIcon, TrashIcon } from '@phosphor-icons/react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { type ChangeEvent, useState } from 'react';
+import { type ChangeEvent, useRef, useState } from 'react';
 import { AlertWithLink } from '../../components/AlertWithLink';
 import { PageHeader } from '../../components/PageHeader';
 import { Button } from '../../components/ui/button';
@@ -67,6 +67,9 @@ export const LectureForm = ({
         initialImages ?? []
     );
     const [alert, setAlert] = useState<LectureAlert | null>(null);
+    // Save sits in the header, so a confirmation rendered next to the fields is
+    // off-screen exactly when the author needs it — after pressing the button.
+    const alertRef = useRef<HTMLDivElement>(null);
     const [isSaving, setIsSaving] = useState(false);
     // A pristine form is not invalid: the messages appear after the first save
     // attempt, and go away as soon as the field is edited.
@@ -166,6 +169,15 @@ export const LectureForm = ({
                 title: t('lectures.openLecture'),
             });
             resetForm();
+
+            // The button is in the header now, but the confirmation appears below
+            // it - bring it into view instead of leaving the author to guess.
+            window.requestAnimationFrame(() =>
+                alertRef.current?.scrollIntoView?.({
+                    block: 'nearest',
+                    behavior: 'smooth',
+                })
+            );
         } catch (error) {
             setAlert({
                 status: alertStatuses.FAIL,
@@ -182,17 +194,28 @@ export const LectureForm = ({
                 back={backTo ? { to: backTo, label: backLabel } : undefined}
                 title={title}
                 description={t('lectures.form.required')}
+                // Save belongs where the quiz constructor puts it: in the title
+                // row, so it is reachable without scrolling to the bottom of a
+                // form that carries an uploader and thumbnails.
+                meta={
+                    <Button disabled={isSaving} onClick={submitForm}>
+                        <FloppyDiskIcon />
+                        {isSaving ? t('common.saving') : submitLabel}
+                    </Button>
+                }
             />
 
-            {alert ? (
-                <AlertWithLink
-                    status={alert.status}
-                    text={alert.text}
-                    path={alert.path}
-                    title={alert.title}
-                    onClose={() => setAlert(null)}
-                />
-            ) : null}
+            <div ref={alertRef}>
+                {alert ? (
+                    <AlertWithLink
+                        status={alert.status}
+                        text={alert.text}
+                        path={alert.path}
+                        title={alert.title}
+                        onClose={() => setAlert(null)}
+                    />
+                ) : null}
+            </div>
 
             {/* Two blocks that both fill their side: the details on the left,
                 the uploader and its thumbnails on the right, stacked below lg
@@ -332,7 +355,9 @@ export const LectureForm = ({
                 </div>
             </div>
 
-            <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+            {/* Only clearing lives here now: two buttons for one action taught the
+                author to look in two places for the same result. */}
+            <div className="flex border-t pt-4">
                 <Button
                     variant={initialImages ? 'outline' : 'destructive'}
                     disabled={isSaving}
@@ -340,10 +365,6 @@ export const LectureForm = ({
                 >
                     <TrashIcon />
                     {resetLabel}
-                </Button>
-                <Button disabled={isSaving} onClick={submitForm}>
-                    <FloppyDiskIcon />
-                    {isSaving ? 'Saving...' : submitLabel}
                 </Button>
             </div>
         </div>
