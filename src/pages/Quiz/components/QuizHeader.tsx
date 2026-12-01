@@ -1,12 +1,16 @@
 import { useTranslation } from 'react-i18next';
 
 import { BackLink } from '../../../components/BackLink';
+import { NewBadge } from '../../../components/NewBadge';
 import { Progress } from '../../../components/ui/progress';
 
 interface QuizHeaderProps {
     title: string;
     current: number;
     total: number;
+    // Carried so a test opened from a direct link still says it is new, without
+    // turning the focused header into a title bar.
+    isNew?: boolean;
 }
 
 // The header of a test in progress, and nothing more than that.
@@ -20,7 +24,12 @@ interface QuizHeaderProps {
 // The title stays in the document as the page's heading so the screen still has a
 // name for a screen reader and for the browser tab; it is simply not the loudest
 // thing on a screen where the question must be.
-export const QuizHeader = ({ title, current, total }: QuizHeaderProps) => {
+export const QuizHeader = ({
+    title,
+    current,
+    total,
+    isNew,
+}: QuizHeaderProps) => {
     const { t } = useTranslation();
 
     return (
@@ -31,9 +40,12 @@ export const QuizHeader = ({ title, current, total }: QuizHeaderProps) => {
                     label={t('quizzes.backAll')}
                     labelHiddenBelowSm
                 />
-                <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase tabular-nums">
-                    {t('quiz.questionOf', { current, total })}
-                </p>
+                <div className="flex items-center gap-2">
+                    {isNew ? <NewBadge /> : null}
+                    <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase tabular-nums">
+                        {t('quiz.questionOf', { current, total })}
+                    </p>
+                </div>
             </div>
             <Progress value={(current / total) * 100} className="h-1" />
             <h1 className="sr-only">{title}</h1>

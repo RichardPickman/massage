@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Question } from '../../services/models';
+import { buildAnswers } from './helpers';
 import quizReducer, {
     nextQuestion,
     prevQuestion,
@@ -166,5 +167,50 @@ describe('restart', () => {
         expect(restarted.currentAnswers).toEqual([]);
         expect(restarted.history).toEqual([]);
         expect(restarted.isFinished).toBe(false);
+    });
+});
+
+describe('skipping a question', () => {
+    // A student who leaves the first question alone and answers the second used to
+    // get zero: the answer was stored under the skipped question's id, so the
+    // submission carried an empty selection for both.
+    it('keeps the answer given on the question after the skipped one', () => {
+        const skipped = quizReducer(startQuiz(), nextQuestion());
+        const answered = quizReducer(skipped, selectQuestion({ id: 'q2-b' }));
+
+        expect(buildAnswers(answered)).toEqual([
+            { questionId: 'q1', selected: [] },
+            { questionId: 'q2', selected: ['q2-b'] },
+        ]);
+    });
+
+    it('restores the answer when the student comes back to it', () => {
+        const skipped = quizReducer(startQuiz(), nextQuestion());
+        const answered = quizReducer(skipped, selectQuestion({ id: 'q2-b' }));
+
+        const back = quizReducer(answered, prevQuestion());
+
+        expect(back.currentQuestion?._id).toBe('q1');
+        expect(back.currentAnswers).toEqual([]);
+
+        const forward = quizReducer(back, nextQuestion());
+
+        expect(forward.currentQuestion?._id).toBe('q2');
+        expect(forward.currentAnswers).toEqual(['q2-b']);
+    });
+
+    it('does not duplicate a question in the history when it is revisited', () => {
+        const skipped = quizReducer(startQuiz(), nextQuestion());
+        const answered = quizReducer(skipped, selectQuestion({ id: 'q2-b' }));
+        const back = quizReducer(answered, prevQuestion());
+        const forward = quizReducer(back, nextQuestion());
+        const again = quizReducer(forward, selectQuestion({ id: 'q2-a' }));
+
+        expect(again.history.map((snap) => snap.id)).toEqual(['q2']);
+
+        expect(buildAnswers(again)).toEqual([
+            { questionId: 'q1', selected: [] },
+            { questionId: 'q2', selected: ['q2-b', 'q2-a'] },
+        ]);
     });
 });

@@ -16,7 +16,8 @@
         "nextPage": "Przejdź do następnej strony",
         "open": "Otwórz",
         "closeAlert": "Zamknij powiadomienie",
-        "questionImage": "Zdjęcie pytania"
+        "questionImage": "Zdjęcie pytania",
+        "new": "Nowe"
     },
     "nav": {
         "primary": "Nawigacja główna",
@@ -371,5 +372,13 @@
         "auth.nicknameTaken": "Ten nickname jest już zajęty, wybierz inny",
         "auth.inviteRequired": "Do rejestracji potrzebny jest ważny kod zaproszenia",
         "auth.badCredentials": "Nieprawidłowy e-mail lub hasło"
+    },
+    "home": {
+        "recent": {
+            "title": "Ostatnio dodane",
+            "description": "Najnowsze wykłady i testy na stronie.",
+            "lecture": "Wykład",
+            "quiz": "Test"
+        }
     }
 }

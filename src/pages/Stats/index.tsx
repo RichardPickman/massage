@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { fetchOverallStats } from '../../store/reducers/stats/fetch';
 import { QuizStatsTable } from './components/QuizStatsTable';
+import { RecentAdditions } from './components/RecentAdditions';
 import { SignedOutHero } from './components/SignedOutHero';
 import { StatsEmpty } from './components/StatsEmpty';
 import { StatsError } from './components/StatsError';
@@ -53,7 +54,14 @@ export const StatsPage = () => {
     }
 
     if (data.count === 0) {
-        return <StatsEmpty />;
+        // A student with no attempts still wants to know what was added: the empty
+        // stats card alone leaves the home page saying nothing about the content.
+        return (
+            <div className="flex flex-col gap-6">
+                <StatsEmpty />
+                <RecentAdditions />
+            </div>
+        );
     }
 
     const latestAttempt = data.quizzes[0]?.history[0]?.createdAt;
@@ -88,6 +96,7 @@ export const StatsPage = () => {
             ) : null}
             <SummaryStats stats={data} />
             <QuizStatsTable quizzes={data.quizzes} />
+            <RecentAdditions />
         </div>
     );
 };

@@ -7,10 +7,12 @@ import {
     type LoaderFunctionArgs,
 } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader';
+import { isUnauthorised } from '../../services/errors';
 import { useTranslation } from 'react-i18next';
 import { Paginator } from '../../components/Paginator';
 import { Button } from '../../components/ui/button';
 import QuizService from '../../services/Quiz';
+import { useMarkSeen } from '../../hooks/useMarkSeen';
 import type { QuizSummary } from '../../services/models';
 import type { Page } from '../../services/types';
 import { useAppDispatch, useAppSelector } from '../../store';
@@ -36,6 +38,10 @@ export const Quizzes = () => {
     useLayoutEffect(() => {
         dispatch(setQuizzes(envelope));
     }, [dispatch, envelope]);
+
+    // Either list marks the visit: the reader has seen what is new, whichever page
+    // they opened.
+    useMarkSeen();
 
     // A removal drops the card locally for instant feedback; this reload is what
     // brings total and pages back in line with the server, and the loader's
@@ -82,7 +88,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const url = new URL(request.url);
     const requested = readPage(url.searchParams);
 
-    const { payload } = await QuizService.getQuizzesPage(requested, pageSize);
+    let payload;
+
+    try {
+        ({ payload } = await QuizService.getQuizzesPage(requested, pageSize));
+    } catch (error) {
+        if (isUnauthorised(error)) {
+            return redirect('/auth/login');
+        }
+
+        throw error;
+    }
 
     // A stale link, or a page whose last card was just removed, comes back
     // clamped to the last page. Moving the address bar there is what keeps cards

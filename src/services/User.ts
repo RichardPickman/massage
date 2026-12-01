@@ -32,6 +32,15 @@ class UserService {
         });
     }
 
+    // Sent after a list has been rendered, never on page load: a reader who opens
+    // the app and leaves must not lose the badge for something they never saw.
+    static async markSeen() {
+        return load<{ message: string; payload: { seenAt: string } }>({
+            url: 'users/seen',
+            method: 'POST',
+        });
+    }
+
     static async refreshToken() {
         return load<{ token: string }>({
             url: 'users/auth',

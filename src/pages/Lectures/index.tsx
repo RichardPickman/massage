@@ -8,9 +8,11 @@ import {
 } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Paginator } from '../../components/Paginator';
+import { isUnauthorised } from '../../services/errors';
 import { Button } from '../../components/ui/button';
 import { PageHeader } from '../../components/PageHeader';
 import LectureService from '../../services/Lecture';
+import { useMarkSeen } from '../../hooks/useMarkSeen';
 import { useAppSelector } from '../../store';
 import { lectureListState } from '../../utils/lectureList';
 import { pageSearch, readPage } from '../../utils/pagination';
@@ -33,6 +35,9 @@ export const Lectures = () => {
     const { isAuth, user } = useAppSelector((state) => state.auth);
     const revalidator = useRevalidator();
     const location = useLocation();
+
+    // Both list pages share one rule, so it lives in the hook rather than here.
+    useMarkSeen();
 
     const canManage = (author?: string) =>
         isAuth && (user?.role === 'admin' || String(author ?? '') === user?.id);
@@ -74,10 +79,22 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const url = new URL(request.url);
     const requested = readPage(url.searchParams);
 
-    const { payload } = await LectureService.getLecturesPage(
-        requested,
-        pageSize
-    );
+    let payload;
+
+    try {
+        ({ payload } = await LectureService.getLecturesPage(
+            requested,
+            pageSize
+        ));
+    } catch (error) {
+        // The content sits behind a session, so a guest — or a tab whose token
+        // expired — used to get the error boundary instead of the sign-in form.
+        if (isUnauthorised(error)) {
+            return redirect('/auth/login');
+        }
+
+        throw error;
+    }
 
     // A stale link, or a page whose last row was just removed, comes back
     // clamped to the last page. Moving the address bar there is what keeps the

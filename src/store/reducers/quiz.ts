@@ -11,7 +11,7 @@ import type {
     SubmitResult,
     SubmittedAnswer,
 } from '../../services/types';
-import { saveToHistory, type AnswerHistory } from './helpers';
+import { answersFor, saveToHistory, type AnswerHistory } from './helpers';
 
 export interface QuizState {
     questions: Question[];
@@ -106,6 +106,10 @@ export const quizSlice = createSlice({
                 : [];
             state.currentQuestion = firstQuestion ? firstQuestion : null;
         },
+        // Moving forward only reads. Writing a placeholder for the question being
+        // entered is what misaligned the history: after one skip the entry for the
+        // skipped question sat at the index of the answered one, so the answer was
+        // saved under the wrong id and the submission went out empty.
         nextQuestion: (state) => {
             const isFinished =
                 state.currentQuestionIndex === state.questions.length - 1;
@@ -115,28 +119,13 @@ export const quizSlice = createSlice({
                 : state.currentQuestionIndex + 1;
 
             const currentQuestion = state.questions[currentQuestionIndex];
-
-            const isAnswered = !!state.history[currentQuestionIndex];
-
-            const answeredQuestion =
-                isAnswered && state.history[currentQuestionIndex];
-
-            const currentAnswers = isAnswered
-                ? answeredQuestion.currentAnswers
-                : [];
-
-            const history = saveToHistory(
-                state,
-                currentAnswers,
-                currentQuestionIndex
-            );
+            const currentAnswers = answersFor(state, currentQuestion._id);
 
             state.correctAnswers = currentQuestion.correctAnswers;
             state.currentQuestion = currentQuestion;
             state.currentAnswers = currentAnswers;
             state.currentQuestionIndex = currentQuestionIndex;
             state.isFinished = isFinished;
-            state.history = history;
         },
         prevQuestion: (state) => {
             const currentQuestionIndex = state.currentQuestionIndex - 1;
@@ -149,14 +138,13 @@ export const quizSlice = createSlice({
                 currentQuestionIndex + 1
             );
 
-            const previousEntry = state.history[currentQuestionIndex];
-
             state.currentQuestionIndex = currentQuestionIndex;
             state.currentQuestion = currentQuestion;
             state.correctAnswers = correctAnswers;
-            state.currentAnswers = previousEntry
-                ? previousEntry.currentAnswers
-                : [];
+            state.currentAnswers = answersFor(
+                { ...state, history },
+                currentQuestion._id
+            );
             state.history = history;
         },
         selectQuestion: (state, action: PayloadAction<{ id: string }>) => {

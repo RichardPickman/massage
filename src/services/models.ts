@@ -21,6 +21,10 @@ export interface Quiz {
     // Percentage needed to pass. Absent on quizzes created before the field
     // existed, which is why the result view treats "no threshold" as "no verdict".
     threshold?: number;
+    // Decided by the server for this reader; also present on the play view, so an
+    // item opened from a direct link still says it is new.
+    isNew?: boolean;
+    createdAt?: string;
 }
 
 export interface QuizPayload {
@@ -35,11 +39,19 @@ export interface QuizSummary {
     questions: string[];
     // Missing on records created before the API started storing the author.
     author?: string;
+    // Present only for quizzes created after the schema gained timestamps; the
+    // 27 that came before have no date, and undated means "never new".
+    createdAt?: string;
+    // Decided by the server: the record appeared after this reader's last visit.
+    isNew?: boolean;
 }
 
 export interface Lecture {
     _id: string;
     topic: string;
+    // Same rule as a quiz: dated records can be new, undated ones cannot.
+    createdAt?: string;
+    isNew?: boolean;
     images: string[];
     teacher: string[];
     lesson: string[];
