@@ -159,6 +159,9 @@ export const QuizConstructor = () => {
         setQuestions(
             draftOffer.questions.map((question) => ({
                 ...question,
+                // A draft saved before question types existed carries no type;
+                // restoring it as single choice matches how it was written.
+                type: question.type ?? 'single',
                 // Images cannot be stored in a draft; they are re-attached by
                 // hand, and the restored card says so by simply being empty.
                 img: null,

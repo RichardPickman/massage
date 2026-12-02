@@ -1,5 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit';
-import type { Answer } from '../../services/models';
+import type { Answer, QuestionType } from '../../services/models';
 
 export interface ConstructorQuestion {
     id: string;
@@ -7,6 +7,7 @@ export interface ConstructorQuestion {
     img: File | null;
     answers: Answer[];
     correctAnswers: string[];
+    type: QuestionType;
     isPreview: boolean;
 }
 
@@ -15,6 +16,7 @@ export interface QuestionFormValues {
     img: File | null;
     answers: Answer[];
     correctAnswers: string[];
+    type: QuestionType;
 }
 
 export const getObjectWithId = <T extends object>(data: T) => ({
@@ -36,6 +38,7 @@ export const questionTemp: Omit<ConstructorQuestion, 'id'> = {
     img: null,
     answers: [getObjectWithId({ text: '' }), getObjectWithId({ text: '' })],
     correctAnswers: [],
+    type: 'single',
     isPreview: false,
 };
 
@@ -109,6 +112,7 @@ export const getQuestionFormData = (values: QuestionFormValues) => {
     const question = new FormData();
 
     question.append('question', values.question);
+    question.append('type', values.type);
 
     for (const answer of values.answers) {
         question.append('answers', JSON.stringify(answer));
@@ -131,12 +135,20 @@ export const prepareQuestion = (question: ConstructorQuestion) => {
     const answers = question.answers.filter((answer) => answer.text.trim());
     const answerIds = answers.map((answer) => answer.id);
 
+    // A single-choice question cannot carry several correct answers: keeping them
+    // would save a question whose grading can never be satisfied.
+    const correctAnswers = question.correctAnswers.filter((id) =>
+        answerIds.includes(id)
+    );
+
     return getQuestionFormData({
         question: question.question,
         img: question.img,
         answers,
-        correctAnswers: question.correctAnswers.filter((id) =>
-            answerIds.includes(id)
-        ),
+        correctAnswers:
+            question.type === 'single'
+                ? correctAnswers.slice(0, 1)
+                : correctAnswers,
+        type: question.type,
     });
 };

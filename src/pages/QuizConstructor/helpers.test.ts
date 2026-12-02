@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     MAX_ANSWERS,
+    prepareQuestion,
     questionProblems,
     thresholdProblem,
     type ConstructorQuestion,
@@ -17,6 +18,7 @@ const makeQuestion = (
         { id: 'b', text: 'Orbicularis oris' },
     ],
     correctAnswers: ['a'],
+    type: 'single',
     isPreview: false,
     ...overrides,
 });
@@ -100,5 +102,31 @@ describe('thresholdProblem', () => {
     it('rejects out-of-range values instead of clamping', () => {
         expect(thresholdProblem('-1')).toBe('range');
         expect(thresholdProblem('101')).toBe('range');
+    });
+});
+
+describe('prepareQuestion', () => {
+    it('carries the question type to the server', () => {
+        const form = prepareQuestion(
+            makeQuestion({ type: 'multiple', correctAnswers: ['a', 'b'] })
+        );
+
+        expect(form.get('type')).toBe('multiple');
+    });
+
+    it('keeps one correct answer when the question is single choice', () => {
+        const form = prepareQuestion(
+            makeQuestion({ type: 'single', correctAnswers: ['a', 'b'] })
+        );
+
+        expect(form.getAll('correctAnswers')).toEqual(['a']);
+    });
+
+    it('keeps every correct answer for a multiple-choice question', () => {
+        const form = prepareQuestion(
+            makeQuestion({ type: 'multiple', correctAnswers: ['a', 'b'] })
+        );
+
+        expect(form.getAll('correctAnswers')).toEqual(['a', 'b']);
     });
 });

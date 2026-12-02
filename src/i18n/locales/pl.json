@@ -133,7 +133,9 @@
         "finish": "Zakończ test",
         "correctAnswer": "Poprawna odpowiedź",
         "wrongAnswer": "Błędna odpowiedź",
-        "answersGroup": "Odpowiedzi"
+        "answersGroup": "Odpowiedzi",
+        "chooseAll": "Zaznacz wszystkie prawidłowe odpowiedzi",
+        "extraPicked": "Zaznaczono niepotrzebnie"
     },
     "result": {
         "checking": "Sprawdzamy odpowiedzi...",
@@ -311,7 +313,12 @@
             "answer": "Odpowiedź {{number}}",
             "answerCorrect": "Odpowiedź {{number}} jest poprawna",
             "answerRemove": "Usuń odpowiedź {{number}}",
-            "answerPlaceholder": "Treść odpowiedzi"
+            "answerPlaceholder": "Treść odpowiedzi",
+            "type": "Rodzaj pytania",
+            "typeSingle": "Jedna odpowiedź",
+            "typeMultiple": "Wiele odpowiedzi",
+            "chooseAll": "Zaznacz wszystkie prawidłowe odpowiedzi",
+            "extraPicked": "Zaznaczono niepotrzebnie"
         },
         "limits": {
             "correct_one": "Co najwyżej {{count}} poprawna odpowiedź na pytanie",
