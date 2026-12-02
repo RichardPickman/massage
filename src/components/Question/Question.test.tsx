@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { makeStore, renderWithProviders } from '../../test/helpers';
 import { Question } from '.';
 
-const renderQuestion = (img: string | null, onSelect = () => {}) =>
+const renderQuestion = (
+    img: string | null,
+    onSelect = () => {},
+    type?: 'single' | 'multiple'
+) =>
     renderWithProviders(
         <Question
             currentQuestion={{
@@ -15,6 +19,7 @@ const renderQuestion = (img: string | null, onSelect = () => {}) =>
                 ],
                 correctAnswers: ['a1'],
                 img,
+                type,
             }}
             currentState={{
                 correctAnswers: [],
@@ -64,5 +69,21 @@ describe('Question', () => {
         );
 
         expect(onSelect).toHaveBeenCalledWith('a2');
+    });
+
+    it('tells the student that several answers are correct', () => {
+        renderQuestion(null, () => {}, 'multiple');
+
+        expect(
+            screen.getByText('Select every correct answer')
+        ).toBeInTheDocument();
+    });
+
+    it('says nothing about several answers on a single-choice question', () => {
+        renderQuestion(null, () => {}, 'single');
+
+        expect(
+            screen.queryByText('Select every correct answer')
+        ).not.toBeInTheDocument();
     });
 });

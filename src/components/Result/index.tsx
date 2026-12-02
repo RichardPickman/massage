@@ -115,6 +115,12 @@ export const Result = ({ quizId }: ResultProps) => {
             currentQuestion.correctAnswers ??
             [];
 
+        // Which picks were wrong is visible as rows without a tick, but a student
+        // reading "incorrect" needs the sentence, not the puzzle.
+        const extraPicked = item.currentAnswers.filter(
+            (answerId) => !correctAnswers.includes(answerId)
+        );
+
         return (
             <div key={item.id} className="flex flex-col">
                 {/* `justify-center` is right for one question on a full screen and
@@ -132,6 +138,19 @@ export const Result = ({ quizId }: ResultProps) => {
                     }}
                     onSelect={() => {}}
                 />
+                {extraPicked.length > 0 ? (
+                    <p className="mt-2 text-xs text-destructive">
+                        {t('quiz.extraPicked')}:{' '}
+                        {extraPicked
+                            .map(
+                                (answerId) =>
+                                    currentQuestion.answers.find(
+                                        (answer) => answer.id === answerId
+                                    )?.text ?? answerId
+                            )
+                            .join(', ')}
+                    </p>
+                ) : null}
             </div>
         );
     };

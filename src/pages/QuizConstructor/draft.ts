@@ -1,4 +1,4 @@
-import type { Answer } from '../../services/models';
+import type { Answer, QuestionType } from '../../services/models';
 
 export const DRAFT_KEY = 'quiz-constructor-draft';
 
@@ -12,6 +12,9 @@ export interface DraftQuestion {
     question: string;
     answers: Answer[];
     correctAnswers: string[];
+    // Drafts written before question types existed have no value; the restorer
+    // treats them as single choice, which is what they were.
+    type?: QuestionType;
 }
 
 export interface ConstructorDraft {

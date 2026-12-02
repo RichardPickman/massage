@@ -1,4 +1,4 @@
-import { CircleNotchIcon, TrashIcon } from '@phosphor-icons/react';
+import { CircleNotchIcon, PencilIcon, TrashIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NewBadge } from '../../../components/NewBadge';
@@ -43,6 +43,9 @@ export const QuizCard = ({ quiz }: QuizCardProps) => {
     const canRemove =
         isAuth &&
         (user?.role === 'admin' || String(quiz.author ?? '') === user?.id);
+    // Same rule as deleting, and the same reason to hide it: the edit endpoint
+    // answers 403 for everyone else.
+    const canEdit = canRemove;
 
     // The request cannot be cancelled, so the dialog stays put until it settles.
     const handleConfirmOpenChange = (open: boolean) => {
@@ -85,6 +88,22 @@ export const QuizCard = ({ quiz }: QuizCardProps) => {
                         {t('quizzes.questions', { count: questionCount })}
                     </p>
                 </div>
+                {canEdit ? (
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-11 shrink-0 md:size-8"
+                    >
+                        <Link
+                            to={`/quiz/${quiz._id}/edit`}
+                            aria-label={t('quiz.edit', { title: quiz.title })}
+                            title={t('quiz.edit')}
+                        >
+                            <PencilIcon />
+                        </Link>
+                    </Button>
+                ) : null}
                 {canRemove ? (
                     <Dialog
                         open={isConfirming}

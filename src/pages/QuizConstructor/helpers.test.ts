@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+    fromSavedQuestion,
     MAX_ANSWERS,
+    prepareQuestion,
     questionProblems,
     thresholdProblem,
     type ConstructorQuestion,
@@ -17,6 +19,7 @@ const makeQuestion = (
         { id: 'b', text: 'Orbicularis oris' },
     ],
     correctAnswers: ['a'],
+    type: 'single',
     isPreview: false,
     ...overrides,
 });
@@ -100,5 +103,63 @@ describe('thresholdProblem', () => {
     it('rejects out-of-range values instead of clamping', () => {
         expect(thresholdProblem('-1')).toBe('range');
         expect(thresholdProblem('101')).toBe('range');
+    });
+});
+
+describe('prepareQuestion', () => {
+    it('carries the question type to the server', () => {
+        const form = prepareQuestion(
+            makeQuestion({ type: 'multiple', correctAnswers: ['a', 'b'] })
+        );
+
+        expect(form.get('type')).toBe('multiple');
+    });
+
+    it('keeps one correct answer when the question is single choice', () => {
+        const form = prepareQuestion(
+            makeQuestion({ type: 'single', correctAnswers: ['a', 'b'] })
+        );
+
+        expect(form.getAll('correctAnswers')).toEqual(['a']);
+    });
+
+    it('keeps every correct answer for a multiple-choice question', () => {
+        const form = prepareQuestion(
+            makeQuestion({ type: 'multiple', correctAnswers: ['a', 'b'] })
+        );
+
+        expect(form.getAll('correctAnswers')).toEqual(['a', 'b']);
+    });
+});
+
+describe('fromSavedQuestion', () => {
+    it('keeps the database id, so saving updates the question instead of copying it', () => {
+        const question = fromSavedQuestion({
+            _id: 'saved-1',
+            question: 'Co to za sprzęt?',
+            answers: [{ id: 'a1', text: 'Kauter' }],
+            correctAnswers: ['a1'],
+            img: null,
+        });
+
+        expect(question.serverId).toBe('saved-1');
+        expect(question.correctAnswers).toEqual(['a1']);
+        expect(question.type).toBe('single');
+    });
+
+    it('treats a stored multiple-choice question as multiple', () => {
+        const question = fromSavedQuestion({
+            _id: 'saved-2',
+            question: 'Zalecenia po ekstrakcji',
+            answers: [
+                { id: 'a', text: 'Nie palić' },
+                { id: 'b', text: 'Unikać wysiłku' },
+            ],
+            correctAnswers: ['a', 'b'],
+            img: null,
+            type: 'multiple',
+        });
+
+        expect(question.type).toBe('multiple');
     });
 });
