@@ -11,6 +11,7 @@ import QuestionService from '../../services/Question';
 import QuizService from '../../services/Quiz';
 import { describeServerMessage } from '../../i18n/serverMessages';
 import { getErrorMessage } from '../../services/errors';
+import type { Question } from '../../services/models';
 import { alertStatuses, type AlertStatus } from '../../utils/consts';
 import {
     clearDraft,
@@ -21,6 +22,7 @@ import {
 import { QuestionTemplate } from './template';
 import {
     DEFAULT_THRESHOLD,
+    fromSavedQuestion,
     getObjectWithId,
     prepareQuestion,
     questionProblems,
@@ -55,15 +57,31 @@ const toDraftQuestions = (questions: ConstructorQuestion[]) =>
         correctAnswers: question.correctAnswers,
     }));
 
-export const QuizConstructor = () => {
+interface QuizConstructorProps {
+    // A saved quiz opened for editing: questions keep their database ids, so
+    // saving changes them instead of creating a second copy of the whole test.
+    initial?: {
+        id: string;
+        title: string;
+        threshold: number;
+        questions: Question[];
+    };
+}
+
+export const QuizConstructor = ({ initial }: QuizConstructorProps = {}) => {
     const { t } = useTranslation();
-    const [title, setTitle] = useState('');
-    const [threshold, setThreshold] = useState(String(DEFAULT_THRESHOLD));
+    const isEdit = Boolean(initial);
+    const [title, setTitle] = useState(initial?.title ?? '');
+    const [threshold, setThreshold] = useState(
+        String(initial?.threshold ?? DEFAULT_THRESHOLD)
+    );
     // The first card exists from the start: the author should see what a
     // question looks like before deciding to add another one.
-    const [questions, setQuestions] = useState<ConstructorQuestion[]>([
-        getBlankQuestion(),
-    ]);
+    const [questions, setQuestions] = useState<ConstructorQuestion[]>(
+        initial
+            ? initial.questions.map(fromSavedQuestion)
+            : [getBlankQuestion()]
+    );
     const [problems, setProblems] = useState<Record<string, QuestionProblem[]>>(
         {}
     );
@@ -81,11 +99,15 @@ export const QuizConstructor = () => {
     // Offered, never applied silently: restoring without asking would put the
     // author into yesterday's quiz believing they started a new one.
     useEffect(() => {
-        setDraftOffer(loadDraft());
-    }, []);
+        // A saved quiz is already stored; offering to restore yesterday's draft on
+        // top of it would mix two different tests.
+        if (!isEdit) {
+            setDraftOffer(loadDraft());
+        }
+    }, [isEdit]);
 
     useEffect(() => {
-        if (draftOffer) {
+        if (draftOffer || isEdit) {
             return;
         }
 
@@ -239,23 +261,57 @@ export const QuizConstructor = () => {
         setIsSaving(true);
 
         const savedQuestionIds: string[] = [];
+        // Only questions created in this save are removed on failure: the ones that
+        // already existed belong to the quiz and to the attempts that reference them.
+        const createdQuestionIds: string[] = [];
 
         try {
             // One at a time, so a failure leaves a known set to roll back rather
             // than the orphans a rejected Promise.all would leave behind.
             for (const question of questions) {
+                if (question.serverId) {
+                    // Edited in place: giving it a new id would orphan every past
+                    // attempt that points at this question.
+                    await QuestionService.updateQuestion(
+                        question.serverId,
+                        prepareQuestion(question)
+                    );
+                    savedQuestionIds.push(question.serverId);
+
+                    continue;
+                }
+
                 const savedQuestion = await QuestionService.createQuestion(
                     prepareQuestion(question)
                 );
 
                 savedQuestionIds.push(savedQuestion.payload._id);
+                createdQuestionIds.push(savedQuestion.payload._id);
             }
 
-            const response = await QuizService.createQuiz({
-                questions: savedQuestionIds,
-                title: title.trim(),
-                threshold: Number(threshold),
-            });
+            // A question the author deleted from the form must leave the quiz, or
+            // the test keeps serving what is no longer on the page.
+            if (initial) {
+                const kept = new Set(savedQuestionIds);
+
+                for (const removed of initial.questions) {
+                    if (!kept.has(removed._id)) {
+                        await QuestionService.removeQuestion(removed._id);
+                    }
+                }
+            }
+
+            const response = initial
+                ? await QuizService.updateQuiz(initial.id, {
+                      questions: savedQuestionIds,
+                      title: title.trim(),
+                      threshold: Number(threshold),
+                  })
+                : await QuizService.createQuiz({
+                      questions: savedQuestionIds,
+                      title: title.trim(),
+                      threshold: Number(threshold),
+                  });
 
             // The quiz exists now, so the draft is redundant. Failing to remove
             // it is harmless: it expires on its own.
@@ -277,7 +333,9 @@ export const QuizConstructor = () => {
             );
         } catch (error) {
             const cleanupResults = await Promise.allSettled(
-                savedQuestionIds.map((id) => QuestionService.removeQuestion(id))
+                createdQuestionIds.map((id) =>
+                    QuestionService.removeQuestion(id)
+                )
             );
 
             const failedCleanups = cleanupResults.filter(
@@ -304,8 +362,14 @@ export const QuizConstructor = () => {
         <div className="flex flex-col gap-6">
             <PageHeader
                 kicker={t('constructor.kicker')}
-                title={t('constructor.title')}
-                description={t('constructor.description')}
+                title={
+                    isEdit ? t('constructor.editTitle') : t('constructor.title')
+                }
+                description={
+                    isEdit
+                        ? t('constructor.editDescription')
+                        : t('constructor.description')
+                }
                 meta={
                     <Button disabled={isSaving} onClick={saveQuiz}>
                         <FloppyDiskIcon />

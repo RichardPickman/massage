@@ -135,7 +135,8 @@
         "wrongAnswer": "Błędna odpowiedź",
         "answersGroup": "Odpowiedzi",
         "chooseAll": "Zaznacz wszystkie prawidłowe odpowiedzi",
-        "extraPicked": "Zaznaczono niepotrzebnie"
+        "extraPicked": "Zaznaczono niepotrzebnie",
+        "edit": "Edytuj test"
     },
     "result": {
         "checking": "Sprawdzamy odpowiedzi...",
@@ -342,7 +343,9 @@
             "number": "Próg musi być liczbą",
             "whole": "Próg musi być liczbą całkowitą",
             "range": "Próg musi mieścić się między 0 a 100"
-        }
+        },
+        "editTitle": "Edytuj test",
+        "editDescription": "Zmiany zapisują się w tym samym teście — dotychczasowe próby zostają"
     },
     "upload": {
         "dropHint": "Przeciągnij zdjęcie tutaj lub wybierz plik",
