@@ -1,22 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { parseExifStamp, sortByCapture, timeFromName } from './sortByCapture';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sortByCapture, timeFromName } from './sortByCapture';
+
+// exifr тянется динамическим импортом, поэтому подменяем модуль: тесту не нужны
+// настоящие байты JPEG, зато нужен HEIC, дата в котором есть только в EXIF.
+const parse = vi.fn();
+
+vi.mock('exifr', () => ({ default: { parse } }));
 
 const file = (name: string, type = 'image/png') =>
     new File(['x'], name, { type });
 
-// EXIF строить руками долго, а проверяем мы разбор даты и порядок: сама сборка
-// JPEG-сегмента уже покрыта тестом парсера даты ниже.
-describe('parseExifStamp', () => {
-    it('reads the only format DateTimeOriginal uses', () => {
-        expect(parseExifStamp('2026:12:01 14:30:05')).toBe(
-            Date.UTC(2026, 11, 1, 14, 30, 5)
-        );
-    });
-
-    it('returns null for anything else', () => {
-        expect(parseExifStamp('2026-12-01 14:30:05')).toBeNull();
-        expect(parseExifStamp('')).toBeNull();
-    });
+beforeEach(() => {
+    parse.mockReset();
+    parse.mockResolvedValue(null);
 });
 
 describe('timeFromName', () => {
@@ -38,7 +34,7 @@ describe('timeFromName', () => {
 
     it('returns null when the name carries no date', () => {
         expect(timeFromName('slajd-01.png')).toBeNull();
-        expect(timeFromName('bez-daty.png')).toBeNull();
+        expect(timeFromName('IMG_1234.HEIC')).toBeNull();
     });
 });
 
@@ -57,6 +53,59 @@ describe('sortByCapture', () => {
         ]);
 
         expect(ordered).toBe(true);
+    });
+
+    it('orders HEIC photos, whose names carry no date at all', async () => {
+        parse
+            .mockResolvedValueOnce({
+                DateTimeOriginal: new Date('2026-12-01T15:00:00Z'),
+            })
+            .mockResolvedValueOnce({
+                DateTimeOriginal: new Date('2026-12-01T14:00:00Z'),
+            });
+
+        const { files, ordered } = await sortByCapture([
+            file('IMG_0042.HEIC', 'image/heic'),
+            file('IMG_0041.HEIC', 'image/heic'),
+        ]);
+
+        expect(files.map((item) => item.name)).toEqual([
+            'IMG_0041.HEIC',
+            'IMG_0042.HEIC',
+        ]);
+
+        expect(ordered).toBe(true);
+    });
+
+    it('trusts EXIF over the name', async () => {
+        // Первый файл читается без даты, второй — с датой съёмки на 09:00, то
+        // есть раньше, чем его имя могло бы подсказать (если бы в нём была дата).
+        parse.mockResolvedValueOnce(null).mockResolvedValueOnce({
+            DateTimeOriginal: new Date('2026-12-01T09:00:00Z'),
+        });
+
+        const { files } = await sortByCapture([
+            file('IMG_20261201_183000.png'),
+            file('przeniesione.png'),
+        ]);
+
+        expect(files[0].name).toBe('przeniesione.png');
+    });
+
+    it('survives a file exifr refuses to read', async () => {
+        parse.mockRejectedValueOnce(new Error('broken header'));
+
+        const { files, ordered } = await sortByCapture([
+            file('IMG_20261201_142000.png'),
+            file('zepsuty.png'),
+        ]);
+
+        expect(files.map((item) => item.name)).toEqual([
+            'IMG_20261201_142000.png',
+            'zepsuty.png',
+        ]);
+
+        expect(ordered).toBe(false);
     });
 
     it('keeps files without a date after the dated ones, in the given order', async () => {

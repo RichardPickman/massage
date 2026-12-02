@@ -2,23 +2,23 @@
 //
 // Браузер и файловый пикер отдают файлы в произвольном порядке, а страница лекции
 // имеет значение. Сортировать по времени модификации нельзя: оно меняется при
-// копировании. Поэтому три ключа по очереди:
+// копировании и пересылке. Поэтому три ключа по очереди:
 //
 //   1. EXIF DateTimeOriginal — дата съёмки, одинаковый тег на iPhone, Pixel,
-//      Xiaomi, Samsung и LG; его пишет камера в момент снимка;
+//      Xiaomi, Samsung и LG; читается библиотекой exifr, которая знает HEIC,
+//      TIFF и PNG с eXIf, а не только JPEG;
 //   2. дата из имени файла — IMG_20261201_143005, PXL_20261201_143005123,
 //      2026-12-01 14.30.05, screenshot-2026-12-01-14-30-05;
 //   3. исходный порядок — последний резерв, если оба ключа пусты.
 //
-// Файл без обоих ключей не теряется и не уезжает в конец: он остаётся на своём
-// месте в исходной пачке, а вызывающая сторона получает признак, что порядок не
-// определён, чтобы попросить человека перетащить строки руками.
+// Файл без обоих ключей не теряется: он остаётся на своём месте в исходной пачке
+// (в конце, после датированных), а вызывающая сторона получает признак, что
+// порядок не определён, чтобы попросить человека перетащить строки руками.
+//
+// exifr подключён динамическим импортом: он нужен только тому, кто загружает
+// лекцию, поэтому в основном бандле приложения его нет.
 
-export interface OrderedFile {
-    file: File;
-    // 0 — порядок известен по EXIF, 1 — по имени, null — не определён.
-    rank: number | null;
-}
+const EXIF_TAG = 'DateTimeOriginal';
 
 const FILENAME_DATE = [
     // IMG_20261201_143005 / PXL_20261201_143005123 / VID_20261201_143005
@@ -53,124 +53,20 @@ export const timeFromName = (name: string): number | null => {
     return null;
 };
 
-// EXIF-парсер без библиотеки: нужен один тег из одного сегмента JPEG. Читаем
-// только APP1, идём по IFD0 до ExifIFD и берём DateTimeOriginal (0x9003).
-// Обрезанный или нестандартный файл просто даёт null — это штатный случай.
+// Дата съёмки из EXIF. Битый, чужой или вовсе не изображение файл просто даёт
+// null: одна странная фотография не должна ломать всю пачку.
 export const timeFromExif = async (file: File): Promise<number | null> => {
-    const HEAD = 128 * 1024;
+    try {
+        const exifr = (await import('exifr')).default;
+        const parsed = await exifr.parse(file, [EXIF_TAG]);
+        const value = parsed?.[EXIF_TAG];
 
-    if (!/^image\/jpe?g$/i.test(file.type)) {
+        return value instanceof Date && !Number.isNaN(value.getTime())
+            ? value.getTime()
+            : null;
+    } catch {
         return null;
     }
-
-    const buffer = await file.slice(0, HEAD).arrayBuffer();
-    const view = new DataView(buffer);
-
-    if (view.getUint16(0) !== 0xffd8) {
-        return null;
-    }
-
-    let offset = 2;
-
-    while (offset + 4 < view.byteLength) {
-        const marker = view.getUint16(offset);
-
-        // 0xFFE1 — APP1; всё остальное до него пропускаем.
-        if (marker === 0xffe1) {
-            const length = view.getUint16(offset + 2);
-
-            if (offset + 4 + length > view.byteLength) {
-                return null;
-            }
-
-            const exifStart = offset + 4 + 6; // "Exif\0\0"
-
-            return readExifDate(view, exifStart);
-        }
-
-        if ((marker & 0xff00) !== 0xff00) {
-            return null;
-        }
-
-        offset += 2 + view.getUint16(offset + 2);
-    }
-
-    return null;
-};
-
-const readExifDate = (view: DataView, start: number): number | null => {
-    const little = view.getUint16(start) === 0x4949;
-    const read16 = (at: number) => view.getUint16(at, little);
-    const read32 = (at: number) => view.getUint32(at, little);
-
-    if (read16(start) !== 0x4949 && read16(start) !== 0x4d4d) {
-        return null;
-    }
-
-    const ifd0 = start + read32(start + 4);
-    const exifPointerTag = 0x8769;
-
-    let exifIfd: number | null = null;
-    const entries = read16(ifd0);
-
-    for (let index = 0; index < entries; index += 1) {
-        const entry = ifd0 + 2 + index * 12;
-
-        if (read16(entry) === exifPointerTag) {
-            exifIfd = start + read32(entry + 8);
-        }
-    }
-
-    if (exifIfd === null) {
-        return null;
-    }
-
-    const exifEntries = read16(exifIfd);
-
-    for (let index = 0; index < exifEntries; index += 1) {
-        const entry = exifIfd + 2 + index * 12;
-
-        if (read16(entry) !== 0x9003) {
-            continue;
-        }
-
-        // Строка длиннее 4 байт лежит не в самом тэге, а по смещению.
-        const size = read32(entry + 4);
-
-        if (size <= 4) {
-            return null;
-        }
-
-        const at = start + read32(entry + 8);
-        let text = '';
-
-        for (let byte = 0; byte < 19; byte += 1) {
-            const code = view.getUint8(at + byte);
-
-            if (code === 0) break;
-
-            text += String.fromCharCode(code);
-        }
-
-        return parseExifStamp(text);
-    }
-
-    return null;
-};
-
-// "2026:12:01 14:30:05" — единственный формат DateTimeOriginal.
-export const parseExifStamp = (text: string): number | null => {
-    const match = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(
-        text
-    );
-
-    if (!match) {
-        return null;
-    }
-
-    const [, year, month, day, hour, minute, second] = match.map(Number);
-
-    return Date.UTC(year, month - 1, day, hour, minute, second);
 };
 
 export const timeOf = async (file: File): Promise<number | null> =>
