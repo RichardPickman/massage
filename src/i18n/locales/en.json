@@ -134,7 +134,8 @@
         "wrongAnswer": "Wrong answer",
         "answersGroup": "Answers",
         "chooseAll": "Select every correct answer",
-        "extraPicked": "Selected unnecessarily"
+        "extraPicked": "Selected unnecessarily",
+        "edit": "Edit test"
     },
     "result": {
         "checking": "Checking your answers...",
@@ -333,7 +334,9 @@
             "number": "Threshold must be a number",
             "whole": "Threshold must be a whole number",
             "range": "Threshold must be between 0 and 100"
-        }
+        },
+        "editTitle": "Edit test",
+        "editDescription": "Changes save into the same test — existing attempts stay"
     },
     "upload": {
         "dropHint": "Drop an image here, or choose a file",

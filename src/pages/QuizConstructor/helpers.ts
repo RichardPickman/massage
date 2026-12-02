@@ -1,8 +1,11 @@
 import { nanoid } from '@reduxjs/toolkit';
-import type { Answer, QuestionType } from '../../services/models';
+import type { Answer, Question, QuestionType } from '../../services/models';
 
 export interface ConstructorQuestion {
     id: string;
+    // The database id, present only for a question loaded from a saved quiz:
+    // it decides whether save updates that question or creates a new one.
+    serverId?: string;
     question: string;
     img: File | null;
     answers: Answer[];
@@ -152,3 +155,17 @@ export const prepareQuestion = (question: ConstructorQuestion) => {
         type: question.type,
     });
 };
+
+// Questions loaded from a saved quiz keep their database id, so saving updates
+// them in place instead of recreating them: attempts already reference those ids,
+// and a fresh id would orphan a student's history.
+export const fromSavedQuestion = (question: Question): ConstructorQuestion => ({
+    id: nanoid(),
+    serverId: question._id,
+    question: question.question,
+    img: null,
+    answers: question.answers,
+    correctAnswers: question.correctAnswers,
+    type: question.type ?? 'single',
+    isPreview: false,
+});
