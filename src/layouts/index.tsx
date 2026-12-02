@@ -47,7 +47,11 @@ export const Layout = () => {
             <main
                 ref={scrollArea}
                 className={cn(
-                    'mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 [&>*]:shrink-0 sm:px-6 lg:px-8',
+                    // `min-h-0` is load-bearing: a flex item defaults to
+                    // `min-height: auto` and refuses to be shorter than its
+                    // content, so a long page pushed the column past the shell and
+                    // the bottom of the list was clipped instead of scrolled.
+                    'mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 [&>*]:shrink-0 sm:px-6 lg:px-8',
                     fullBleed ? 'py-4 sm:py-10' : 'py-6 sm:py-10'
                 )}
             >
