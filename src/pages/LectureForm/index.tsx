@@ -1,9 +1,10 @@
 import { nanoid } from '@reduxjs/toolkit';
-import { FloppyDiskIcon, ImageIcon, TrashIcon } from '@phosphor-icons/react';
+import { FloppyDiskIcon, TrashIcon } from '@phosphor-icons/react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { type ChangeEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertWithLink } from '../../components/AlertWithLink';
+import { FileUpload } from '../../components/FileUpload';
 import { PageHeader } from '../../components/PageHeader';
 import { Button } from '../../components/ui/button';
 import { Calendar } from '../../components/ui/calendar';
@@ -79,9 +80,9 @@ export const LectureForm = ({
     const topicProblem = attempted && topic.trim().length === 0;
     const imagesProblem = attempted && !hasImages;
 
-    const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(event.target.files ?? []);
-
+    // The zone hands the files over already in page order (capture time or the
+    // date in the name); nothing here may reorder them, only append.
+    const handleImageFiles = (files: File[]) => {
         const stagedImages = files.map((file) => ({
             id: nanoid(),
             file,
@@ -89,7 +90,6 @@ export const LectureForm = ({
         }));
 
         setImages((prevImages) => [...prevImages, ...stagedImages]);
-        event.target.value = '';
     };
 
     const removeExistingImage = (key: string) =>
@@ -306,33 +306,17 @@ export const LectureForm = ({
                     <p className="text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
                         {t('lectures.form.images')}
                     </p>
-                    {/* The obvious next action gets the width, not a place in a row
-                    of buttons. A real button, so the error below can put focus
-                    on it. */}
-                    <Button
-                        id="lecture-upload"
-                        variant="outline"
-                        className="min-h-44 w-full flex-col gap-2 border-dashed py-6"
-                        aria-describedby={
-                            imagesProblem ? 'lecture-images-error' : undefined
-                        }
-                        onClick={() =>
-                            document.getElementById('lecture-images')?.click()
-                        }
-                    >
-                        <ImageIcon className="size-6" />
-                        {t('lectures.form.upload')}
-                        <span className="text-xs font-normal tracking-normal normal-case">
-                            {t('lectures.form.uploadHint')}
-                        </span>
-                    </Button>
-                    <Input
-                        id="lecture-images"
-                        type="file"
-                        accept="image/*"
+                    {/* One uploader for the whole app: the quiz constructor and
+                        the lecture form used to have two, and only one of them
+                        accepted a drop. The thumbnails below are the lecture's
+                        own list, so the zone shows no preview of its own. */}
+                    <FileUpload
                         multiple
-                        hidden
-                        onChange={handleImageUpload}
+                        showPreview={false}
+                        image={null}
+                        text={t('lectures.form.upload')}
+                        onSelectFiles={handleImageFiles}
+                        removeImage={() => {}}
                     />
                     {imagesProblem ? (
                         <p

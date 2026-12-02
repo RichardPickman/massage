@@ -343,7 +343,9 @@
         "remove": "Usuń zdjęcie",
         "notImage": "Do pytania można dołączyć tylko pliki graficzne",
         "tooLarge": "Zdjęcie jest większe niż 10 MB",
-        "unnamedFile": "Plik bez nazwy"
+        "unnamedFile": "Plik bez nazwy",
+        "orderUnknown": "Nie udało się ustalić kolejności zdjęć — sprawdź listę i przeciągnij miniatury w odpowiedniej kolejności",
+        "rejected": "Pominięto {{count}} plik(ów): dołączamy tylko obrazy do 10 MB"
     },
     "error": {
         "title": "Coś poszło nie tak",
