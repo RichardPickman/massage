@@ -334,7 +334,9 @@
         "remove": "Remove image",
         "notImage": "Only image files can be attached to a question",
         "tooLarge": "Image is larger than 10 MB",
-        "unnamedFile": "File unnamed"
+        "unnamedFile": "File unnamed",
+        "orderUnknown": "Could not determine the order of the photos — check the list and drag the thumbnails into place",
+        "rejected": "Skipped {{count}} file(s): only images up to 10 MB are accepted"
     },
     "error": {
         "title": "Something went wrong",

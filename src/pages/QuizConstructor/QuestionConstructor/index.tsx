@@ -180,7 +180,7 @@ export const QuestionConstructor = ({
             <FileUpload
                 image={imagePreview}
                 text={image ? image.name : t('upload.unnamedFile')}
-                onSelectFile={handleImageFile}
+                onSelectFiles={(files) => handleImageFile(files[0])}
                 removeImage={handleImageRemove}
             />
             {limitNotice ? (

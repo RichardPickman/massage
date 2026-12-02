@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { ImageLightbox } from '../ImageLightbox';
+import { sortByCapture } from './sortByCapture';
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -28,36 +29,62 @@ export const imageProblem = (file: File): ImageProblem | null => {
 interface FileUploadProps {
     image: string | null;
     text: string;
-    // The file, not the change event: dragging and the picker must land in the
+    // The files, not the change event: dragging and the picker must land in the
     // same place, and a drop event has no input element behind it.
-    onSelectFile: (file: File | null) => void;
+    onSelectFiles: (files: File[]) => void;
     removeImage: () => void;
+    // A lecture is a pile of pages, a question is one picture.
+    multiple?: boolean;
+    // The lecture form draws its own thumbnails; the zone is only the way in and
+    // must not show a second preview of the first file.
+    showPreview?: boolean;
 }
 
 export const FileUpload = memo(
-    ({ image, removeImage, onSelectFile, text }: FileUploadProps) => {
+    ({
+        image,
+        multiple = false,
+        removeImage,
+        onSelectFiles,
+        showPreview = true,
+        text,
+    }: FileUploadProps) => {
         const { t } = useTranslation();
         const [isDragging, setIsDragging] = useState(false);
-        const [problem, setProblem] = useState<ImageProblem | null>(null);
+        const [problems, setProblems] = useState<ImageProblem[]>([]);
+        // Порядок страниц уже не восстановить после загрузки, поэтому о нём
+        // сообщаем сразу, а не оставляем догадываться.
+        const [orderUnknown, setOrderUnknown] = useState(false);
         const inputId = useId();
         // dragenter/dragleave fire for every child element; counting keeps the
         // highlight from strobing while the cursor moves over inner nodes.
         const dragDepth = useRef(0);
 
-        const accept = (file: File | null | undefined) => {
-            if (!file) {
+        const accept = async (picked: File[]) => {
+            const issues = picked
+                .map((file) => imageProblem(file))
+                .filter((issue): issue is ImageProblem => issue !== null);
+            const accepted = picked.filter(
+                (file) => imageProblem(file) === null
+            );
+
+            setProblems(issues);
+
+            if (accepted.length === 0) {
                 return;
             }
 
-            const issue = imageProblem(file);
+            if (!multiple) {
+                setOrderUnknown(false);
+                onSelectFiles(accepted.slice(0, 1));
 
-            if (issue) {
-                setProblem(issue);
                 return;
             }
 
-            setProblem(null);
-            onSelectFile(file);
+            const { files, ordered } = await sortByCapture(accepted);
+
+            setOrderUnknown(!ordered);
+            onSelectFiles(files);
         };
 
         const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
@@ -84,15 +111,10 @@ export const FileUpload = memo(
             event.preventDefault();
             dragDepth.current = 0;
             setIsDragging(false);
-            accept(event.dataTransfer?.files?.[0]);
-        };
 
-        const problemMessage = (code: ImageProblem) => {
-            if (code === 'notImage') {
-                return t('upload.notImage');
-            }
+            const dropped = Array.from(event.dataTransfer?.files ?? []);
 
-            return t('upload.tooLarge');
+            void accept(multiple ? dropped : dropped.slice(0, 1));
         };
 
         const dropZoneClass = isDragging
@@ -112,14 +134,15 @@ export const FileUpload = memo(
                     id={inputId}
                     type="file"
                     accept="image/*"
+                    multiple={multiple}
                     hidden
                     onChange={(event) => {
-                        accept(event.target.files?.[0]);
+                        void accept(Array.from(event.target.files ?? []));
                         // Reset, so picking the same file again still fires.
                         event.target.value = '';
                     }}
                 />
-                {image ? (
+                {showPreview && image ? (
                     <div className="flex items-center gap-2">
                         {/* Same viewer as the quiz question view, so one
                             affordance covers both. */}
@@ -153,9 +176,20 @@ export const FileUpload = memo(
                         </Button>
                     </div>
                 )}
-                {problem ? (
+                {problems.length > 0 ? (
                     <p role="alert" className="text-xs text-destructive">
-                        {problemMessage(problem)}
+                        {t('upload.rejected', { count: problems.length })}
+                        {problems.includes('notImage')
+                            ? ` ${t('upload.notImage')}`
+                            : ''}
+                        {problems.includes('tooLarge')
+                            ? ` ${t('upload.tooLarge')}`
+                            : ''}
+                    </p>
+                ) : null}
+                {orderUnknown ? (
+                    <p role="status" className="text-xs text-muted-foreground">
+                        {t('upload.orderUnknown')}
                     </p>
                 ) : null}
             </div>
