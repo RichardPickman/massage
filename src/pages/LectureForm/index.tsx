@@ -1,9 +1,10 @@
 import { nanoid } from '@reduxjs/toolkit';
-import { FloppyDiskIcon, ImageIcon, TrashIcon } from '@phosphor-icons/react';
+import { FloppyDiskIcon, TrashIcon } from '@phosphor-icons/react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { type ChangeEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertWithLink } from '../../components/AlertWithLink';
+import { FileUpload } from '../../components/FileUpload';
 import { PageHeader } from '../../components/PageHeader';
 import { Button } from '../../components/ui/button';
 import { Calendar } from '../../components/ui/calendar';
@@ -79,9 +80,9 @@ export const LectureForm = ({
     const topicProblem = attempted && topic.trim().length === 0;
     const imagesProblem = attempted && !hasImages;
 
-    const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(event.target.files ?? []);
-
+    // The zone hands the files over already in page order (capture time or the
+    // date in the name); nothing here may reorder them, only append.
+    const handleImageFiles = (files: File[]) => {
         const stagedImages = files.map((file) => ({
             id: nanoid(),
             file,
@@ -89,7 +90,6 @@ export const LectureForm = ({
         }));
 
         setImages((prevImages) => [...prevImages, ...stagedImages]);
-        event.target.value = '';
     };
 
     const removeExistingImage = (key: string) =>
@@ -217,10 +217,9 @@ export const LectureForm = ({
                 ) : null}
             </div>
 
-            {/* Two blocks that both fill their side: the details on the left,
-                the uploader and its thumbnails on the right, stacked below lg
-                where a half-width column would be too cramped to type in. */}
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            {/* Details in a column of their own; the pages below get the full
+                width instead of a half-width rail. */}
+            <div className="flex flex-col gap-6">
                 <div className="flex min-w-0 flex-col gap-4">
                     <div className="flex flex-col gap-1">
                         <Label htmlFor="lecture-topic">
@@ -301,58 +300,45 @@ export const LectureForm = ({
                         </Popover>
                     </div>
                 </div>
+            </div>
 
-                <div className="flex flex-col gap-3">
-                    <p className="text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
-                        {t('lectures.form.images')}
-                    </p>
-                    {/* The obvious next action gets the width, not a place in a row
-                    of buttons. A real button, so the error below can put focus
-                    on it. */}
-                    <Button
-                        id="lecture-upload"
-                        variant="outline"
-                        className="min-h-44 w-full flex-col gap-2 border-dashed py-6"
-                        aria-describedby={
-                            imagesProblem ? 'lecture-images-error' : undefined
-                        }
-                        onClick={() =>
-                            document.getElementById('lecture-images')?.click()
-                        }
+            {/* The pages get the whole width: a column of thumbnails under a
+                half-width dragger hid the pages a reader came to arrange, and the
+                left column was mostly empty next to a tall stack of pictures. */}
+            <div className="flex flex-col gap-3">
+                <p className="text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+                    {t('lectures.form.images')}
+                </p>
+                {/* One uploader for the whole app: the quiz constructor and the
+                    lecture form used to have two, and only one of them accepted
+                    a drop. The thumbnails below are the lecture's own list, so
+                    the zone shows no preview of its own. */}
+                <FileUpload
+                    multiple
+                    showPreview={false}
+                    image={null}
+                    text={t('lectures.form.upload')}
+                    onSelectFiles={handleImageFiles}
+                    removeImage={() => {}}
+                />
+                {imagesProblem ? (
+                    <p
+                        id="lecture-images-error"
+                        className="text-xs text-destructive"
                     >
-                        <ImageIcon className="size-6" />
-                        {t('lectures.form.upload')}
-                        <span className="text-xs font-normal tracking-normal normal-case">
-                            {t('lectures.form.uploadHint')}
-                        </span>
-                    </Button>
-                    <Input
-                        id="lecture-images"
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        hidden
-                        onChange={handleImageUpload}
-                    />
-                    {imagesProblem ? (
-                        <p
-                            id="lecture-images-error"
-                            className="text-xs text-destructive"
-                        >
-                            {t('lectures.form.imagesRequired')}
-                        </p>
-                    ) : null}
-                    <ExistingImageList
-                        images={existingImages}
-                        remove={removeExistingImage}
-                    />
-                    <ImageList images={images} setImages={setImages} />
-                    {initialImages ? (
-                        <p className="text-xs text-muted-foreground">
-                            {t('lectures.form.savedNote')}
-                        </p>
-                    ) : null}
-                </div>
+                        {t('lectures.form.imagesRequired')}
+                    </p>
+                ) : null}
+                <ExistingImageList
+                    images={existingImages}
+                    remove={removeExistingImage}
+                />
+                <ImageList images={images} setImages={setImages} />
+                {initialImages ? (
+                    <p className="text-xs text-muted-foreground">
+                        {t('lectures.form.savedNote')}
+                    </p>
+                ) : null}
             </div>
 
             {/* Only clearing lives here now: two buttons for one action taught the

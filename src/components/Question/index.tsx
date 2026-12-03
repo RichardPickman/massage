@@ -21,6 +21,7 @@ export const Question = ({
     align = 'center',
 }: QuestionProps) => {
     const { t } = useTranslation();
+    const isMultiple = currentQuestion.type === 'multiple';
     const { img } = currentQuestion;
 
     const imageSource = useMemo(() => {
@@ -66,6 +67,14 @@ export const Question = ({
                     {currentQuestion.question}
                 </p>
             ) : null}
+            {/* A student who is not told that several answers are correct will
+                pick one, be graded wrong, and be right about the page being at
+                fault. */}
+            {isMultiple ? (
+                <p className="-mt-3 text-sm text-muted-foreground">
+                    {t('quiz.chooseAll')}
+                </p>
+            ) : null}
             {/* One group of alternatives: the answers are announced as a set, and
                 each row says whether it is the chosen one. */}
             <div
@@ -77,7 +86,12 @@ export const Question = ({
                     answer.text ? (
                         <ButtonHandler
                             key={answer.id}
-                            state={{ ...currentState, answer, onSelect }}
+                            state={{
+                                ...currentState,
+                                answer,
+                                multiple: isMultiple,
+                                onSelect,
+                            }}
                         />
                     ) : null
                 )}

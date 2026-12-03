@@ -123,6 +123,17 @@
         @apply border-border outline-ring/50;
     }
 
+    /* The shell owns the height, the document must not: `h-dvh` on the shell only
+       bounds it, and a tall page still left the window scrollable on top of the
+       column. Two scrubbers, one page: the column moved, the header slid away, and
+       the last item of a long list sat clipped under the shell's `overflow-hidden`.
+       Locking html and body at the viewport leaves exactly one scroller. */
+    html,
+    body {
+        height: 100%;
+        overflow: hidden;
+    }
+
     html {
         @apply font-sans;
     }

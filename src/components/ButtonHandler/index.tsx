@@ -14,6 +14,9 @@ export interface QuestionViewState {
 export interface AnswerButtonState extends QuestionViewState {
     answer: Answer;
     onSelect: (id: string) => void;
+    // Several correct answers mean several picks: a square marker says so, and
+    // colour alone would read as "one of these".
+    multiple?: boolean;
 }
 
 interface ButtonHandlerProps {
@@ -21,7 +24,14 @@ interface ButtonHandlerProps {
 }
 
 export const ButtonHandler = ({ state }: ButtonHandlerProps) => {
-    const { isFinished, showAnswers, answer, currentAnswers, onSelect } = state;
+    const {
+        isFinished,
+        showAnswers,
+        answer,
+        currentAnswers,
+        multiple,
+        onSelect,
+    } = state;
 
     if (showAnswers) {
         return <ShowAnswer state={state} />;
@@ -42,7 +52,17 @@ export const ButtonHandler = ({ state }: ButtonHandlerProps) => {
             aria-pressed={isSelected}
             onClick={() => onSelect(answer.id)}
         >
-            {answer.text}
+            {multiple ? (
+                <span
+                    aria-hidden
+                    className={
+                        isSelected
+                            ? 'mr-2.5 flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-current bg-current'
+                            : 'mr-2.5 size-4 shrink-0 rounded-[3px] border border-current'
+                    }
+                />
+            ) : null}
+            <span className="min-w-0">{answer.text}</span>
         </Button>
     );
 };

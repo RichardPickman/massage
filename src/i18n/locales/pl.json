@@ -133,7 +133,10 @@
         "finish": "Zakończ test",
         "correctAnswer": "Poprawna odpowiedź",
         "wrongAnswer": "Błędna odpowiedź",
-        "answersGroup": "Odpowiedzi"
+        "answersGroup": "Odpowiedzi",
+        "chooseAll": "Zaznacz wszystkie prawidłowe odpowiedzi",
+        "extraPicked": "Zaznaczono niepotrzebnie",
+        "edit": "Edytuj test"
     },
     "result": {
         "checking": "Sprawdzamy odpowiedzi...",
@@ -311,7 +314,12 @@
             "answer": "Odpowiedź {{number}}",
             "answerCorrect": "Odpowiedź {{number}} jest poprawna",
             "answerRemove": "Usuń odpowiedź {{number}}",
-            "answerPlaceholder": "Treść odpowiedzi"
+            "answerPlaceholder": "Treść odpowiedzi",
+            "type": "Rodzaj pytania",
+            "typeSingle": "Jedna odpowiedź",
+            "typeMultiple": "Wiele odpowiedzi",
+            "chooseAll": "Zaznacz wszystkie prawidłowe odpowiedzi",
+            "extraPicked": "Zaznaczono niepotrzebnie"
         },
         "limits": {
             "correct_one": "Co najwyżej {{count}} poprawna odpowiedź na pytanie",
@@ -335,7 +343,9 @@
             "number": "Próg musi być liczbą",
             "whole": "Próg musi być liczbą całkowitą",
             "range": "Próg musi mieścić się między 0 a 100"
-        }
+        },
+        "editTitle": "Edytuj test",
+        "editDescription": "Zmiany zapisują się w tym samym teście — dotychczasowe próby zostają"
     },
     "upload": {
         "dropHint": "Przeciągnij zdjęcie tutaj lub wybierz plik",
@@ -343,7 +353,9 @@
         "remove": "Usuń zdjęcie",
         "notImage": "Do pytania można dołączyć tylko pliki graficzne",
         "tooLarge": "Zdjęcie jest większe niż 10 MB",
-        "unnamedFile": "Plik bez nazwy"
+        "unnamedFile": "Plik bez nazwy",
+        "orderUnknown": "Nie udało się ustalić kolejności zdjęć — sprawdź listę i przeciągnij miniatury w odpowiedniej kolejności",
+        "rejected": "Pominięto {{count}} plik(ów): dołączamy tylko obrazy do 10 MB"
     },
     "error": {
         "title": "Coś poszło nie tak",

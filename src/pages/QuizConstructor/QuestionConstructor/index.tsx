@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnswerWithCheckbox } from '../../../components/AnswerWithCheckbox';
 import { FileUpload } from '../../../components/FileUpload';
+import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Label } from '../../../components/ui/label';
 import type { Answer } from '../../../services/models';
@@ -38,6 +39,7 @@ export const QuestionConstructor = ({
         questionData.correctAnswers
     );
 
+    const [type, setType] = useState(questionData.type ?? 'single');
     const [limitNotice, setLimitNotice] = useState(false);
 
     const textProblem = problems?.includes('text') ?? false;
@@ -122,6 +124,18 @@ export const QuestionConstructor = ({
         updateQuestion(questionId, { correctAnswers: correctAnswersCopy });
     };
 
+    // Switching to single choice keeps one correct answer: a question with four
+    // keys and a single-choice type can never be answered correctly.
+    const handleType = (next: 'single' | 'multiple') => {
+        const nextCorrect =
+            next === 'single' ? correctAnswers.slice(0, 1) : correctAnswers;
+
+        setType(next);
+        setCorrectAnswers(nextCorrect);
+        setLimitNotice(false);
+        updateQuestion(questionId, { type: next, correctAnswers: nextCorrect });
+    };
+
     const removeEmpty = (answerId: string) => {
         const filterAnswers = answers.filter((item) => item.id !== answerId);
         const filterCorrectAnswers = correctAnswers.filter(
@@ -177,10 +191,41 @@ export const QuestionConstructor = ({
                     </p>
                 ) : null}
             </div>
+            {/* The editor has to say which kind of question this is, because the
+                student cannot guess it: one answer or all of them. */}
+            <div className="flex flex-col gap-1">
+                <span className="text-sm font-medium">
+                    {t('constructor.form.type')}
+                </span>
+                <div
+                    role="group"
+                    aria-label={t('constructor.form.type')}
+                    className="flex flex-wrap gap-2"
+                >
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant={type === 'single' ? 'default' : 'outline'}
+                        aria-pressed={type === 'single'}
+                        onClick={() => handleType('single')}
+                    >
+                        {t('constructor.form.typeSingle')}
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant={type === 'multiple' ? 'default' : 'outline'}
+                        aria-pressed={type === 'multiple'}
+                        onClick={() => handleType('multiple')}
+                    >
+                        {t('constructor.form.typeMultiple')}
+                    </Button>
+                </div>
+            </div>
             <FileUpload
                 image={imagePreview}
                 text={image ? image.name : t('upload.unnamedFile')}
-                onSelectFile={handleImageFile}
+                onSelectFiles={(files) => handleImageFile(files[0])}
                 removeImage={handleImageRemove}
             />
             {limitNotice ? (

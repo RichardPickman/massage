@@ -9,7 +9,13 @@ export interface Question {
     answers: Answer[];
     correctAnswers: string[];
     img: string | File | null;
+    // 'single' — one answer, 'multiple' — every correct one. Questions stored
+    // before this field existed have no value; the reader treats a missing type
+    // as single choice, which is what they were written as.
+    type?: QuestionType;
 }
+
+export type QuestionType = 'single' | 'multiple';
 
 // Questions held by the constructor have no id until they are saved.
 export type QuestionView = Omit<Question, '_id'> & { _id?: string };
