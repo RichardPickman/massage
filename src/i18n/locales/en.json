@@ -314,7 +314,8 @@
             "typeSingle": "One answer",
             "typeMultiple": "Several answers",
             "chooseAll": "Select every correct answer",
-            "extraPicked": "Selected unnecessarily"
+            "extraPicked": "Selected unnecessarily",
+            "savedImage": "Image already saved with this question"
         },
         "limits": {
             "correct_one": "At most {{count}} correct answer per question",
