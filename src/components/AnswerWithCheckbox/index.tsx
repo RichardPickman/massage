@@ -1,5 +1,5 @@
 import { XIcon } from '@phosphor-icons/react';
-import { type ChangeEvent, useState } from 'react';
+import { type ChangeEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
@@ -30,7 +30,14 @@ export const AnswerWithCheckbox = ({
 }: AnswerWithCheckboxProps) => {
     const { t } = useTranslation();
     const [text, setText] = useState(predefinedText);
+    // The tick follows the parent, not a private copy of it: when a single-choice
+    // click replaces the key, the row that lost it has to lose its tick too, or the
+    // card shows two green answers and the saved one looks arbitrary.
     const [checked, setChecked] = useState(predefinedCheckbox);
+
+    useEffect(() => {
+        setChecked(predefinedCheckbox);
+    }, [predefinedCheckbox]);
 
     const onChange = (event: ChangeEvent<HTMLInputElement>) => {
         setText(event.target.value);
@@ -44,8 +51,9 @@ export const AnswerWithCheckbox = ({
         addAnswer({ id, text: event.target.value });
     };
 
+    // No local toggle here: the parent decides the keys and sends the truth back
+    // as a prop. Flipping the box first made it disagree with what was saved.
     const handleCorrect = () => {
-        setChecked(!checked);
         handleCorrectAnswer(id);
     };
 

@@ -9,6 +9,7 @@ import { Label } from '../../../components/ui/label';
 import type { Answer } from '../../../services/models';
 import {
     getObjectWithId,
+    nextCorrectAnswers,
     MAX_ANSWERS,
     MAX_CORRECT,
     MIN_ANSWERS,
@@ -34,7 +35,7 @@ export const QuestionConstructor = ({
     const { t } = useTranslation();
     const [question, setQuestion] = useState(questionData.question);
     const [answers, setAnswers] = useState<Answer[]>(questionData.answers);
-    const [image, setImage] = useState<File | null>(questionData.img);
+    const [image, setImage] = useState<File | string | null>(questionData.img);
     const [correctAnswers, setCorrectAnswers] = useState(
         questionData.correctAnswers
     );
@@ -75,14 +76,23 @@ export const QuestionConstructor = ({
 
     const [listRef] = useAutoAnimate();
 
-    const imagePreview = useMemo(
-        () => (image ? window.URL.createObjectURL(image) : null),
-        [image]
-    );
+    // A saved question arrives with a URL, a fresh pick with a File: both have to
+    // reach the same preview, or the editor shows an empty box for an image that
+    // is already attached.
+    const imagePreview = useMemo(() => {
+        if (!image) {
+            return null;
+        }
+
+        return typeof image === 'string'
+            ? image
+            : window.URL.createObjectURL(image);
+    }, [image]);
 
     useEffect(
         () => () => {
-            if (imagePreview) {
+            // Only a blob made here needs revoking; a server URL is not ours.
+            if (imagePreview?.startsWith('blob:')) {
                 window.URL.revokeObjectURL(imagePreview);
             }
         },
@@ -107,21 +117,25 @@ export const QuestionConstructor = ({
     };
 
     const handleCorrectAnswer = (id: string) => {
-        const alreadyCorrect = correctAnswers.includes(id);
+        const next = nextCorrectAnswers(type, correctAnswers, id, MAX_CORRECT);
 
-        if (!alreadyCorrect && correctAnswers.length >= MAX_CORRECT) {
+        // The limit is a refusal, not a silent clamp: the click changes nothing
+        // and the card says why. It only concerns multiple choice — a single-choice
+        // click always keeps the length at one, so counting it here swallowed the
+        // very replacement this card exists to make.
+        if (
+            type === 'multiple' &&
+            next.length === correctAnswers.length &&
+            !correctAnswers.includes(id)
+        ) {
             setLimitNotice(true);
+
             return;
         }
 
         setLimitNotice(false);
-
-        const correctAnswersCopy = alreadyCorrect
-            ? correctAnswers.filter((item) => item !== id)
-            : [...correctAnswers, id];
-
-        setCorrectAnswers(correctAnswersCopy);
-        updateQuestion(questionId, { correctAnswers: correctAnswersCopy });
+        setCorrectAnswers(next);
+        updateQuestion(questionId, { correctAnswers: next });
     };
 
     // Switching to single choice keeps one correct answer: a question with four
@@ -224,7 +238,11 @@ export const QuestionConstructor = ({
             </div>
             <FileUpload
                 image={imagePreview}
-                text={image ? image.name : t('upload.unnamedFile')}
+                text={
+                    image instanceof File
+                        ? image.name
+                        : t('constructor.form.savedImage')
+                }
                 onSelectFiles={(files) => handleImageFile(files[0])}
                 removeImage={handleImageRemove}
             />

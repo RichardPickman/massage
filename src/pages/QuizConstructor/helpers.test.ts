@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     fromSavedQuestion,
     MAX_ANSWERS,
+    nextCorrectAnswers,
     prepareQuestion,
     questionProblems,
     thresholdProblem,
@@ -161,5 +162,37 @@ describe('fromSavedQuestion', () => {
         });
 
         expect(question.type).toBe('multiple');
+    });
+});
+
+describe('nextCorrectAnswers', () => {
+    // The bug the author hit: clicking a different key on a single-choice question
+    // left both marked, and the save kept the first — the change looked applied.
+    it('replaces the key on a single-choice question', () => {
+        expect(nextCorrectAnswers('single', ['a'], 'b', 10)).toEqual(['b']);
+    });
+
+    it('clears the key when the marked one is clicked again', () => {
+        expect(nextCorrectAnswers('single', ['a'], 'a', 10)).toEqual([]);
+    });
+
+    it('adds a second key on a multiple-choice question', () => {
+        expect(nextCorrectAnswers('multiple', ['a'], 'b', 10)).toEqual([
+            'a',
+            'b',
+        ]);
+    });
+
+    it('removes a key that is clicked again', () => {
+        expect(nextCorrectAnswers('multiple', ['a', 'b'], 'a', 10)).toEqual([
+            'b',
+        ]);
+    });
+
+    it('refuses to go past the limit', () => {
+        expect(nextCorrectAnswers('multiple', ['a', 'b'], 'c', 2)).toEqual([
+            'a',
+            'b',
+        ]);
     });
 });
