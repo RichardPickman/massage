@@ -7,7 +7,8 @@ export interface ConstructorQuestion {
     // it decides whether save updates that question or creates a new one.
     serverId?: string;
     question: string;
-    img: File | null;
+    // A File while editing, a URL for an image that is already stored.
+    img: File | string | null;
     answers: Answer[];
     correctAnswers: string[];
     type: QuestionType;
@@ -16,7 +17,7 @@ export interface ConstructorQuestion {
 
 export interface QuestionFormValues {
     question: string;
-    img: File | null;
+    img: File | string | null;
     answers: Answer[];
     correctAnswers: string[];
     type: QuestionType;
@@ -125,6 +126,8 @@ export const getQuestionFormData = (values: QuestionFormValues) => {
         question.append('correctAnswers', answerId);
     }
 
+    // A stored image is a URL, not bytes: it must not be re-uploaded, and the
+    // server keeps the one it already has when no file arrives.
     if (values.img instanceof File) {
         question.append('img', values.img);
     }
@@ -163,9 +166,33 @@ export const fromSavedQuestion = (question: Question): ConstructorQuestion => ({
     id: nanoid(),
     serverId: question._id,
     question: question.question,
-    img: null,
+    // The stored image travels as a URL, so the card can show what is already
+    // attached instead of an empty picker.
+    img: typeof question.img === 'string' ? question.img : null,
     answers: question.answers,
     correctAnswers: question.correctAnswers,
     type: question.type ?? 'single',
     isPreview: false,
 });
+
+// Which answers stay marked as correct after a click in the editor.
+//
+// Single choice has exactly one key: clicking a different answer replaces the old
+// one. Adding instead left two green ticks and the save kept the first, so the
+// change looked applied and was not. Multiple choice toggles, up to the limit.
+export const nextCorrectAnswers = (
+    type: QuestionType,
+    current: string[],
+    id: string,
+    max: number
+): string[] => {
+    if (type === 'single') {
+        return current.length === 1 && current[0] === id ? [] : [id];
+    }
+
+    if (current.includes(id)) {
+        return current.filter((item) => item !== id);
+    }
+
+    return current.length >= max ? current : [...current, id];
+};

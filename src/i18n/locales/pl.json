@@ -319,7 +319,8 @@
             "typeSingle": "Jedna odpowiedź",
             "typeMultiple": "Wiele odpowiedzi",
             "chooseAll": "Zaznacz wszystkie prawidłowe odpowiedzi",
-            "extraPicked": "Zaznaczono niepotrzebnie"
+            "extraPicked": "Zaznaczono niepotrzebnie",
+            "savedImage": "Zdjęcie zapisane w pytaniu"
         },
         "limits": {
             "correct_one": "Co najwyżej {{count}} poprawna odpowiedź na pytanie",
