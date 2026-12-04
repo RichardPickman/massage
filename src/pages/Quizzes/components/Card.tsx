@@ -30,7 +30,14 @@ interface QuizCardProps {
 export const QuizCard = ({ quiz }: QuizCardProps) => {
     const { t } = useTranslation();
     const { isAuth, user } = useAppSelector((state) => state.auth);
+    const stats = useAppSelector((state) => state.stats.data);
     const dispatch = useAppDispatch();
+
+    // The whole record arrives once per page (see the quizzes page); the card only
+    // picks its own entry. Deliberately not a request per card.
+    const mine =
+        stats?.quizzes.find((item) => item.quizId === quiz._id) ?? null;
+    const lastPassed = mine?.history[0]?.passed ?? null;
 
     const [isConfirming, setIsConfirming] = useState(false);
     const [isRemoving, setIsRemoving] = useState(false);
@@ -87,80 +94,120 @@ export const QuizCard = ({ quiz }: QuizCardProps) => {
                     <p className="text-xs text-muted-foreground">
                         {t('quizzes.questions', { count: questionCount })}
                     </p>
-                </div>
-                {canEdit ? (
-                    <Button
-                        asChild
-                        variant="ghost"
-                        size="icon-sm"
-                        className="size-11 shrink-0 md:size-8"
-                    >
-                        <Link
-                            to={`/quiz/${quiz._id}/edit`}
-                            aria-label={t('quiz.edit', { title: quiz.title })}
-                            title={t('quiz.edit')}
-                        >
-                            <PencilIcon />
-                        </Link>
-                    </Button>
-                ) : null}
-                {canRemove ? (
-                    <Dialog
-                        open={isConfirming}
-                        onOpenChange={handleConfirmOpenChange}
-                    >
-                        <DialogTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                className="size-11 shrink-0 md:size-8"
-                                disabled={isRemoving}
-                                aria-label={t('quizzes.remove', {
-                                    title: quiz.title,
-                                })}
+                    {mine && mine.count > 0 ? (
+                        <p className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                            {/* Colour lives on the dot alone: three tinted numbers
+                                read as a traffic light and make the card noisy. */}
+                            <span
+                                aria-hidden
+                                className={
+                                    lastPassed === null
+                                        ? 'size-2 shrink-0 rounded-full bg-muted-foreground/40'
+                                        : lastPassed
+                                        ? 'size-2 shrink-0 rounded-full bg-emerald-500'
+                                        : 'size-2 shrink-0 rounded-full bg-amber-500'
+                                }
+                            />
+                            <span
+                                title={
+                                    lastPassed === null
+                                        ? undefined
+                                        : lastPassed
+                                        ? t('quizzes.stats.passed')
+                                        : t('quizzes.stats.failed')
+                                }
                             >
-                                <TrashIcon />
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>
-                                    {t('quizzes.removeTitle')}
-                                </DialogTitle>
-                                <DialogDescription>
-                                    {t('quizzes.removeBody', {
+                                {t('quizzes.stats.summary', {
+                                    count: mine.count,
+                                    average: mine.average,
+                                    last: mine.last,
+                                })}
+                            </span>
+                        </p>
+                    ) : (
+                        <p className="text-xs text-muted-foreground/70">
+                            {t('quizzes.stats.notTried')}
+                        </p>
+                    )}
+                </div>
+                {/* Both actions in one block, like the lectures list: as two
+                    separate flex items of a justify-between row they drifted —
+                    a short title left the pencil in the middle of the card. */}
+                <div className="flex shrink-0 items-center gap-1">
+                    {canEdit ? (
+                        <Button
+                            asChild
+                            variant="ghost"
+                            size="icon-sm"
+                            className="size-11 shrink-0 md:size-8"
+                        >
+                            <Link
+                                to={`/quiz/${quiz._id}/edit`}
+                                aria-label={t('quiz.edit')}
+                                title={t('quiz.edit')}
+                            >
+                                <PencilIcon />
+                            </Link>
+                        </Button>
+                    ) : null}
+                    {canRemove ? (
+                        <Dialog
+                            open={isConfirming}
+                            onOpenChange={handleConfirmOpenChange}
+                        >
+                            <DialogTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className="size-11 shrink-0 md:size-8"
+                                    disabled={isRemoving}
+                                    aria-label={t('quizzes.remove', {
                                         title: quiz.title,
                                     })}
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    variant="outline"
-                                    disabled={isRemoving}
-                                    onClick={() =>
-                                        handleConfirmOpenChange(false)
-                                    }
                                 >
-                                    {t('common.cancel')}
+                                    <TrashIcon />
                                 </Button>
-                                <Button
-                                    variant="destructive"
-                                    disabled={isRemoving}
-                                    onClick={handleDelete}
-                                >
-                                    {isRemoving ? (
-                                        <>
-                                            <CircleNotchIcon className="animate-spin" />
-                                            {t('common.removing')}
-                                        </>
-                                    ) : (
-                                        t('common.remove')
-                                    )}
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                ) : null}
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>
+                                        {t('quizzes.removeTitle')}
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                        {t('quizzes.removeBody', {
+                                            title: quiz.title,
+                                        })}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter>
+                                    <Button
+                                        variant="outline"
+                                        disabled={isRemoving}
+                                        onClick={() =>
+                                            handleConfirmOpenChange(false)
+                                        }
+                                    >
+                                        {t('common.cancel')}
+                                    </Button>
+                                    <Button
+                                        variant="destructive"
+                                        disabled={isRemoving}
+                                        onClick={handleDelete}
+                                    >
+                                        {isRemoving ? (
+                                            <>
+                                                <CircleNotchIcon className="animate-spin" />
+                                                {t('common.removing')}
+                                            </>
+                                        ) : (
+                                            t('common.remove')
+                                        )}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    ) : null}
+                </div>
             </div>
             {removeError ? (
                 <div className="px-(--card-spacing)">

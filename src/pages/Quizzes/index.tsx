@@ -17,6 +17,8 @@ import type { QuizSummary } from '../../services/models';
 import type { Page } from '../../services/types';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { setQuizzes } from '../../store/reducers/quizzes';
+import { fetchOverallStats } from '../../store/reducers/stats/fetch';
+import { fetchStatuses } from '../../utils/consts';
 import { pageSearch, readPage } from '../../utils/pagination';
 import { QuizCard } from './components/Card';
 
@@ -42,6 +44,22 @@ export const Quizzes = () => {
     // Either list marks the visit: the reader has seen what is new, whichever page
     // they opened.
     useMarkSeen();
+
+    // One request for the whole page: every card reads its own entry out of
+    // `state.stats`. Asking per card would send twelve requests to show twelve
+    // lines, and the numbers would trickle in one by one.
+    const statsStatus = useAppSelector((state) => state.stats.status);
+
+    // Guarded by the request status, not by the data: while the first request is
+    // in flight the status is already `pending`, so a second mount (StrictMode, a
+    // revalidation) does not send the same request again.
+    useEffect(() => {
+        if (!isAuth || statsStatus !== fetchStatuses.IDLE) {
+            return;
+        }
+
+        dispatch(fetchOverallStats());
+    }, [dispatch, isAuth, statsStatus]);
 
     // A removal drops the card locally for instant feedback; this reload is what
     // brings total and pages back in line with the server, and the loader's

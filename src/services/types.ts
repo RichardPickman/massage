@@ -111,6 +111,9 @@ export interface AttemptSummary {
 export interface AttemptHistoryEntry {
     percent: number;
     createdAt: string;
+    // The verdict as it was scored: the threshold lives on the attempt, so raising
+    // a quiz's threshold later does not repaint old results.
+    passed?: boolean | null;
 }
 
 export interface QuizStats extends AttemptSummary {
