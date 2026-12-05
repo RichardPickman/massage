@@ -72,3 +72,126 @@ describe('QuizCard deletion', () => {
         ).toBeInTheDocument();
     });
 });
+
+// The card shows what the reader did on this quiz, taken from the record the page
+// already loads. Noughts are never shown: a quiz nobody has taken says so in words,
+// because "0%" reads as a failure rather than as "not started".
+describe('QuizCard statistics', () => {
+    // The page hands each card the reader's own entry; the card no longer reads
+    // the store, so the tests pass that entry in directly.
+    const signedInStore = () => {
+        const store = makeStore();
+
+        signIn(store);
+
+        return store;
+    };
+
+    const entry = (extra: Record<string, unknown> = {}) => ({
+        quizId: 'quiz-1',
+        title: 'Anatomy',
+        count: 2,
+        best: 90,
+        average: 75,
+        last: 60,
+        history: [
+            {
+                percent: 60,
+                createdAt: '2026-12-01T10:00:00.000Z',
+                passed: false,
+            },
+            {
+                percent: 90,
+                createdAt: '2026-11-01T10:00:00.000Z',
+                passed: true,
+            },
+        ],
+        ...extra,
+    });
+
+    it('shows the average, the last result and the number of attempts', () => {
+        const store = signedInStore();
+
+        renderWithProviders(<QuizCard quiz={quiz} stats={entry()} />, {
+            store,
+        });
+
+        // Three separate spans rather than one sentence: the line has to wrap
+        // between facts on a phone, and a sentence breaks mid-phrase instead.
+        expect(screen.getByText('75%')).toBeInTheDocument();
+        expect(screen.getByText('avg')).toBeInTheDocument();
+        expect(screen.getByText('60% last')).toBeInTheDocument();
+        expect(screen.getByText('2× attempts')).toBeInTheDocument();
+    });
+
+    it('says the quiz was never tried instead of showing zeroes', () => {
+        const store = signedInStore();
+
+        renderWithProviders(<QuizCard quiz={quiz} stats={null} />, { store });
+
+        expect(screen.getByText('not tried yet')).toBeInTheDocument();
+        expect(screen.queryByText(/0%/)).not.toBeInTheDocument();
+    });
+
+    // Grouped, not spread: as two separate items of a justify-between row the
+    // pencil drifted into the middle of a card with a short title.
+    it('keeps both actions in one row', () => {
+        const store = signedInStore();
+
+        renderWithProviders(<QuizCard quiz={quiz} stats={null} />, { store });
+
+        // The edit control is an anchor styled as a button, so it is found by its
+        // label rather than by a link role.
+        const edit = screen.getByLabelText('Edit test');
+        const remove = screen.getByRole('button', { name: 'Remove Anatomy' });
+
+        // One container holds both controls; before the fix they were separate
+        // items of a justify-between row and drifted apart on short titles.
+        expect(edit.parentElement).toContainElement(remove);
+    });
+});
+
+// The dot is the only coloured element: green when the last attempt was passed,
+// amber when it was not, grey when the attempt carries no verdict at all (results
+// scored before thresholds existed).
+describe('QuizCard verdict dot', () => {
+    const dotFor = (passed: boolean | null) => {
+        const store = makeStore();
+
+        signIn(store);
+
+        const { container } = renderWithProviders(
+            <QuizCard
+                quiz={quiz}
+                stats={{
+                    count: 1,
+                    best: 80,
+                    average: 80,
+                    last: 80,
+                    history: [
+                        {
+                            percent: 80,
+                            createdAt: '2026-12-01T10:00:00.000Z',
+                            passed,
+                        },
+                    ],
+                }}
+            />,
+            { store }
+        );
+
+        return container.querySelector('[aria-hidden]');
+    };
+
+    it('is green after a passed attempt', () => {
+        expect(dotFor(true)?.className).toContain('bg-emerald-500');
+    });
+
+    it('is amber after a failed attempt', () => {
+        expect(dotFor(false)?.className).toContain('bg-amber-500');
+    });
+
+    it('is neutral when the attempt has no verdict', () => {
+        expect(dotFor(null)?.className).toContain('bg-muted-foreground');
+    });
+});

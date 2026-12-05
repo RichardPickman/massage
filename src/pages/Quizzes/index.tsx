@@ -12,9 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { Paginator } from '../../components/Paginator';
 import { Button } from '../../components/ui/button';
 import QuizService from '../../services/Quiz';
+import StatsService from '../../services/Stats';
 import { useMarkSeen } from '../../hooks/useMarkSeen';
 import type { QuizSummary } from '../../services/models';
-import type { Page } from '../../services/types';
+import type { OverallStats, Page } from '../../services/types';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { setQuizzes } from '../../store/reducers/quizzes';
 import { pageSearch, readPage } from '../../utils/pagination';
@@ -24,9 +25,16 @@ import { QuizCard } from './components/Card';
 // its own size, so this constant stays local to the listing that uses it.
 const pageSize = 12;
 
+// What the loader hands the page: the tests and the reader's record, fetched
+// together so the cards render complete on the first paint.
+export interface QuizzesData {
+    payload: Page<QuizSummary>;
+    stats: OverallStats | null;
+}
+
 export const Quizzes = () => {
     const { t } = useTranslation();
-    const envelope = useLoaderData() as Page<QuizSummary>;
+    const { payload: envelope, stats } = useLoaderData() as QuizzesData;
     const quizzes = useAppSelector((state) => state.quizzes.quizzes);
     const revision = useAppSelector((state) => state.quizzes.revision);
     const { isAuth } = useAppSelector((state) => state.auth);
@@ -75,7 +83,15 @@ export const Quizzes = () => {
                     </p>
                 ) : (
                     quizzes.map((quiz) => (
-                        <QuizCard key={quiz._id} quiz={quiz} />
+                        <QuizCard
+                            key={quiz._id}
+                            quiz={quiz}
+                            stats={
+                                stats?.quizzes.find(
+                                    (item) => item.quizId === quiz._id
+                                ) ?? null
+                            }
+                        />
                     ))
                 )}
             </div>
@@ -89,9 +105,20 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const requested = readPage(url.searchParams);
 
     let payload;
+    // Asked together with the list: the card needs both before it can render, and
+    // two sequential round trips would delay the page for no reason. A failed
+    // statistics request must not take the list down: the cards then say "not
+    // tried", which is true enough, and the reader still gets their tests.
+    let stats = null;
 
     try {
-        ({ payload } = await QuizService.getQuizzesPage(requested, pageSize));
+        const [quizzesResponse, statsResponse] = await Promise.all([
+            QuizService.getQuizzesPage(requested, pageSize),
+            StatsService.getMine().catch(() => null),
+        ]);
+
+        payload = quizzesResponse.payload;
+        stats = statsResponse?.payload ?? null;
     } catch (error) {
         if (isUnauthorised(error)) {
             return redirect('/auth/login');
@@ -109,5 +136,5 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         return redirect(search ? `${url.pathname}?${search}` : url.pathname);
     }
 
-    return payload;
+    return { payload, stats };
 };

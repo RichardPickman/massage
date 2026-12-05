@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { RouteObject } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import QuizService from '../../services/Quiz';
+import StatsService from '../../services/Stats';
 import type { QuizSummary } from '../../services/models';
 import type { ApiResponse, Page } from '../../services/types';
 import { makeStore, renderWithDataRouter, signIn } from '../../test/helpers';
@@ -25,7 +26,17 @@ const pageOf = (
 
 const routes: RouteObject[] = [{ path: '/quiz', element: <Quizzes />, loader }];
 
+// The page's loader also asks for the reader's record; the page tests are about
+// the list, so the record is stubbed instead of hitting the network.
+const stubStats = () =>
+    vi.spyOn(StatsService, 'getMine').mockResolvedValue({
+        message: 'return stats',
+        payload: { count: 0, best: 0, average: 0, last: 0, quizzes: [] },
+    } as never);
+
 const renderQuizzes = (route = '/quiz') => {
+    stubStats();
+
     const store = makeStore();
     signIn(store);
 
