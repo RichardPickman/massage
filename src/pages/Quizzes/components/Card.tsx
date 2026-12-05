@@ -76,16 +76,30 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
         }
     };
 
+    // `size="sm"` is the compact padding of the design system (12/20px instead of
+    // 16/32): this card holds four short lines, and the default spacing read as a
+    // double margin around them.
     return (
-        <Card className="w-full transition-colors hover:ring-foreground/10">
+        <Card
+            size="sm"
+            className="w-full transition-colors hover:ring-foreground/10"
+        >
             {/* One body, not three stacked strips: title, one meta line and the
                 action sit in a single row group, so the card reads as one item
                 rather than as a header band plus a footer band. */}
-            <div className="flex items-start justify-between gap-3 px-(--card-spacing)">
-                <div className="flex min-w-0 flex-col gap-1">
+            {/* No `items-start` here: it keeps the column at its content height, so
+                `mt-auto` inside it has no slack to absorb and the statistics float
+                mid-card. The column stretches; the action block opts out with
+                `self-start`. */}
+            <div className="flex flex-1 justify-between gap-3 px-(--card-spacing)">
+                {/* `flex-1` + `mt-auto` below: a card is stretched to the height of
+                    its grid row, and a short title would otherwise leave a bald strip
+                    under the statistics. The slack belongs between the title and the
+                    result, where it reads as breathing room. */}
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex min-w-0 items-center gap-2">
                         <Link
-                            className="truncate font-medium underline-offset-4 hover:underline"
+                            className="line-clamp-2 font-medium underline-offset-4 hover:underline"
                             to={`/quiz/${quiz._id}`}
                         >
                             {quiz.title}
@@ -96,7 +110,7 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                         {t('quizzes.questions', { count: questionCount })}
                     </p>
                     {mine && mine.count > 0 ? (
-                        <p className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                        <p className="mt-auto flex items-center gap-1.5 pt-3 text-xs tabular-nums text-muted-foreground">
                             {/* Colour lives on the dot alone: three tinted numbers
                                 read as a traffic light and make the card noisy. */}
                             <span
@@ -126,7 +140,7 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                             </span>
                         </p>
                     ) : (
-                        <p className="text-xs text-muted-foreground/70">
+                        <p className="mt-auto pt-3 text-xs text-muted-foreground/70">
                             {t('quizzes.stats.notTried')}
                         </p>
                     )}
@@ -134,7 +148,7 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                 {/* Both actions in one block, like the lectures list: as two
                     separate flex items of a justify-between row they drifted —
                     a short title left the pencil in the middle of the card. */}
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1 self-start">
                     {canEdit ? (
                         <Button
                             asChild
