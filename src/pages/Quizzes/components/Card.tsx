@@ -76,8 +76,14 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
         }
     };
 
+    // `size="sm"` is the compact padding of the design system (12/20px instead of
+    // 16/32): this card holds four short lines, and the default spacing read as a
+    // double margin around them.
     return (
-        <Card className="w-full transition-colors hover:ring-foreground/10">
+        <Card
+            size="sm"
+            className="w-full transition-colors hover:ring-foreground/10"
+        >
             {/* One body, not three stacked strips: title, one meta line and the
                 action sit in a single row group, so the card reads as one item
                 rather than as a header band plus a footer band. */}
