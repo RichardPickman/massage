@@ -127,11 +127,11 @@
         "emptyQuestions": "Ten test nie ma jeszcze pytań.",
         "stats": {
             "notTried": "jeszcze nie próbowano",
-            "summary": "średnio {{average}}% · ostatnio {{last}}% · {{count}} podejść",
-            "summary_one": "średnio {{average}}% · ostatnio {{last}}% · {{count}} podejście",
-            "summary_few": "średnio {{average}}% · ostatnio {{last}}% · {{count}} podejścia",
             "passed": "Ostatnia próba zaliczona",
-            "failed": "Ostatnia próba niezaliczona"
+            "failed": "Ostatnia próba niezaliczona",
+            "averageShort": "średnio",
+            "lastShort": "ostatnio",
+            "attemptsShort": "podejść"
         }
     },
     "quiz": {

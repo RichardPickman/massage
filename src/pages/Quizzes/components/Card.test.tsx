@@ -116,9 +116,12 @@ describe('QuizCard statistics', () => {
             store,
         });
 
-        expect(
-            screen.getByText('average 75% · last 60% · 2 attempts')
-        ).toBeInTheDocument();
+        // Three separate spans rather than one sentence: the line has to wrap
+        // between facts on a phone, and a sentence breaks mid-phrase instead.
+        expect(screen.getByText('75%')).toBeInTheDocument();
+        expect(screen.getByText('avg')).toBeInTheDocument();
+        expect(screen.getByText('60% last')).toBeInTheDocument();
+        expect(screen.getByText('2× attempts')).toBeInTheDocument();
     });
 
     it('says the quiz was never tried instead of showing zeroes', () => {
