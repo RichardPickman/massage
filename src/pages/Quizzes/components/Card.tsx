@@ -91,26 +91,110 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                 `mt-auto` inside it has no slack to absorb and the statistics float
                 mid-card. The column stretches; the action block opts out with
                 `self-start`. */}
-            <div className="flex flex-1 justify-between gap-3 px-(--card-spacing)">
-                {/* `flex-1` + `mt-auto` below: a card is stretched to the height of
-                    its grid row, and a short title would otherwise leave a bald strip
-                    under the statistics. The slack belongs between the title and the
-                    result, where it reads as breathing room. */}
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                        <Link
-                            className="line-clamp-2 font-medium underline-offset-4 hover:underline"
-                            to={`/quiz/${quiz._id}`}
-                        >
-                            {quiz.title}
-                        </Link>
-                        {quiz.isNew ? <NewBadge /> : null}
+            {/* Two rows, stacked: the header row (title + actions, side by side) and
+                the statistics row, which spans the whole card. The statistics used to
+                live inside the header column, which halved their width and pushed
+                them under the actions on a phone. */}
+            <div className="px-(--card-spacing)">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <Link
+                                className="line-clamp-2 font-medium underline-offset-4 hover:underline"
+                                to={`/quiz/${quiz._id}`}
+                            >
+                                {quiz.title}
+                            </Link>
+                            {quiz.isNew ? <NewBadge /> : null}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {t('quizzes.questions', { count: questionCount })}
+                        </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                        {t('quizzes.questions', { count: questionCount })}
-                    </p>
+                    {/* Both actions in one block, like the lectures list: as two
+                    separate flex items of a justify-between row they drifted —
+                    a short title left the pencil in the middle of the card. */}
+                    <div className="flex shrink-0 items-center gap-1 self-start">
+                        {canEdit ? (
+                            <Button
+                                asChild
+                                variant="ghost"
+                                size="icon-sm"
+                                className="size-11 shrink-0 md:size-8"
+                            >
+                                <Link
+                                    to={`/quiz/${quiz._id}/edit`}
+                                    aria-label={t('quiz.edit')}
+                                    title={t('quiz.edit')}
+                                >
+                                    <PencilIcon />
+                                </Link>
+                            </Button>
+                        ) : null}
+                        {canRemove ? (
+                            <Dialog
+                                open={isConfirming}
+                                onOpenChange={handleConfirmOpenChange}
+                            >
+                                <DialogTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="size-11 shrink-0 md:size-8"
+                                        disabled={isRemoving}
+                                        aria-label={t('quizzes.remove', {
+                                            title: quiz.title,
+                                        })}
+                                    >
+                                        <TrashIcon />
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            {t('quizzes.removeTitle')}
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            {t('quizzes.removeBody', {
+                                                title: quiz.title,
+                                            })}
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter>
+                                        <Button
+                                            variant="outline"
+                                            disabled={isRemoving}
+                                            onClick={() =>
+                                                handleConfirmOpenChange(false)
+                                            }
+                                        >
+                                            {t('common.cancel')}
+                                        </Button>
+                                        <Button
+                                            variant="destructive"
+                                            disabled={isRemoving}
+                                            onClick={handleDelete}
+                                        >
+                                            {isRemoving ? (
+                                                <>
+                                                    <CircleNotchIcon className="animate-spin" />
+                                                    {t('common.removing')}
+                                                </>
+                                            ) : (
+                                                t('common.remove')
+                                            )}
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
+                        ) : null}
+                    </div>
+                </div>
+                {/* The statistics own the full width of the card: they are a line of
+                    data under the header, not another column beside the actions. */}
+                <div className="pt-3">
                     {mine && mine.count > 0 ? (
-                        <p className="mt-auto flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-3 text-xs tabular-nums text-muted-foreground">
+                        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
                             {/* Colour lives on the dot alone: three tinted numbers
                                 read as a traffic light and make the card noisy. */}
                             <span
@@ -154,88 +238,10 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                             </span>
                         </p>
                     ) : (
-                        <p className="mt-auto pt-3 text-xs text-muted-foreground/70">
+                        <p className="text-xs text-muted-foreground/70">
                             {t('quizzes.stats.notTried')}
                         </p>
                     )}
-                </div>
-                {/* Both actions in one block, like the lectures list: as two
-                    separate flex items of a justify-between row they drifted —
-                    a short title left the pencil in the middle of the card. */}
-                <div className="flex shrink-0 items-center gap-1 self-start">
-                    {canEdit ? (
-                        <Button
-                            asChild
-                            variant="ghost"
-                            size="icon-sm"
-                            className="size-11 shrink-0 md:size-8"
-                        >
-                            <Link
-                                to={`/quiz/${quiz._id}/edit`}
-                                aria-label={t('quiz.edit')}
-                                title={t('quiz.edit')}
-                            >
-                                <PencilIcon />
-                            </Link>
-                        </Button>
-                    ) : null}
-                    {canRemove ? (
-                        <Dialog
-                            open={isConfirming}
-                            onOpenChange={handleConfirmOpenChange}
-                        >
-                            <DialogTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="size-11 shrink-0 md:size-8"
-                                    disabled={isRemoving}
-                                    aria-label={t('quizzes.remove', {
-                                        title: quiz.title,
-                                    })}
-                                >
-                                    <TrashIcon />
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <DialogHeader>
-                                    <DialogTitle>
-                                        {t('quizzes.removeTitle')}
-                                    </DialogTitle>
-                                    <DialogDescription>
-                                        {t('quizzes.removeBody', {
-                                            title: quiz.title,
-                                        })}
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <Button
-                                        variant="outline"
-                                        disabled={isRemoving}
-                                        onClick={() =>
-                                            handleConfirmOpenChange(false)
-                                        }
-                                    >
-                                        {t('common.cancel')}
-                                    </Button>
-                                    <Button
-                                        variant="destructive"
-                                        disabled={isRemoving}
-                                        onClick={handleDelete}
-                                    >
-                                        {isRemoving ? (
-                                            <>
-                                                <CircleNotchIcon className="animate-spin" />
-                                                {t('common.removing')}
-                                            </>
-                                        ) : (
-                                            t('common.remove')
-                                        )}
-                                    </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-                    ) : null}
                 </div>
             </div>
             {removeError ? (
