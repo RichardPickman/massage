@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import QuizService from '../../services/Quiz';
+import StatsService from '../../services/Stats';
 import type { QuizSummary } from '../../services/models';
 import type { Page } from '../../services/types';
 import { loader } from '.';
@@ -29,6 +30,20 @@ const answerWith = (page: number, pages: number) =>
         payload: pageOf([quiz(`page-${page}`)], page, pages),
     });
 
+// The statistics ride along with the list, one request each. Tests that are not
+// about them get an empty record so nothing reaches the network.
+const noStats = () =>
+    vi.spyOn(StatsService, 'getMine').mockResolvedValue({
+        message: 'return stats',
+        payload: {
+            count: 0,
+            best: 0,
+            average: 0,
+            last: 0,
+            quizzes: [],
+        },
+    } as never);
+
 const callLoader = (search = '') =>
     loader({
         request: new Request(`http://localhost/quiz${search}`),
@@ -40,15 +55,21 @@ describe('quizzes loader', () => {
     });
 
     it('reads the first page when the address carries no page', async () => {
+        noStats();
         const getPage = answerWith(1, 3);
 
         const data = await callLoader();
 
         expect(getPage).toHaveBeenCalledWith(1, 12);
-        expect(data).toEqual(pageOf([quiz('page-1')], 1, 3));
+        // The loader hands the page and the record together; this test is about
+        // the page, so only that half is compared.
+        expect((data as { payload: unknown }).payload).toEqual(
+            pageOf([quiz('page-1')], 1, 3)
+        );
     });
 
     it('asks for the page the address names', async () => {
+        noStats();
         const getPage = answerWith(2, 3);
 
         await callLoader('?page=2');
@@ -57,6 +78,7 @@ describe('quizzes loader', () => {
     });
 
     it('treats a page that is not a whole positive number as the first page', async () => {
+        noStats();
         const getPage = answerWith(1, 3);
 
         await Promise.all(
@@ -113,6 +135,8 @@ describe('quizzes loader', () => {
 
         const data = await callLoader();
 
-        expect(data).toEqual(pageOf([], 1, 0));
+        expect((data as { payload: unknown }).payload).toEqual(
+            pageOf([], 1, 0)
+        );
     });
 });

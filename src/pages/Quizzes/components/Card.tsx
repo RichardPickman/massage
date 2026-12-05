@@ -20,23 +20,24 @@ import {
     DialogTrigger,
 } from '../../../components/ui/dialog';
 import type { QuizSummary } from '../../../services/models';
+import type { QuizStats } from '../../../services/types';
 import { useAppDispatch, useAppSelector } from '../../../store';
 import { fetchRemove } from '../../../store/reducers/quizzes/fetch';
 
 interface QuizCardProps {
     quiz: QuizSummary;
+    // This reader's record on this quiz, handed down by the page's loader. Absent
+    // when the statistics request failed - the card then says the test was never
+    // tried, which is the honest fallback, and the list still opens.
+    stats?: QuizStats | null;
 }
 
-export const QuizCard = ({ quiz }: QuizCardProps) => {
+export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
     const { t } = useTranslation();
     const { isAuth, user } = useAppSelector((state) => state.auth);
-    const stats = useAppSelector((state) => state.stats.data);
     const dispatch = useAppDispatch();
 
-    // The whole record arrives once per page (see the quizzes page); the card only
-    // picks its own entry. Deliberately not a request per card.
-    const mine =
-        stats?.quizzes.find((item) => item.quizId === quiz._id) ?? null;
+    const mine = stats;
     const lastPassed = mine?.history[0]?.passed ?? null;
 
     const [isConfirming, setIsConfirming] = useState(false);

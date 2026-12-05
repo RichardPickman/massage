@@ -3,8 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import QuizService from '../../../services/Quiz';
 import { fetchLogin } from '../../../store/reducers/auth/fetch';
-import { fetchOverallStats } from '../../../store/reducers/stats/fetch';
-import type { OverallStats } from '../../../services/types';
 import {
     makeStore,
     renderWithProviders,
@@ -79,16 +77,12 @@ describe('QuizCard deletion', () => {
 // already loads. Noughts are never shown: a quiz nobody has taken says so in words,
 // because "0%" reads as a failure rather than as "not started".
 describe('QuizCard statistics', () => {
-    const withStats = (quizzes: OverallStats['quizzes']) => {
+    // The page hands each card the reader's own entry; the card no longer reads
+    // the store, so the tests pass that entry in directly.
+    const signedInStore = () => {
         const store = makeStore();
 
         signIn(store);
-        store.dispatch(
-            fetchOverallStats.fulfilled(
-                { count: 1, best: 80, average: 80, last: 80, quizzes },
-                'test-request'
-            ) as never
-        );
 
         return store;
     };
@@ -116,9 +110,11 @@ describe('QuizCard statistics', () => {
     });
 
     it('shows the average, the last result and the number of attempts', () => {
-        const store = withStats([entry()]);
+        const store = signedInStore();
 
-        renderWithProviders(<QuizCard quiz={quiz} />, { store });
+        renderWithProviders(<QuizCard quiz={quiz} stats={entry()} />, {
+            store,
+        });
 
         expect(
             screen.getByText('average 75% · last 60% · 2 attempts')
@@ -126,9 +122,9 @@ describe('QuizCard statistics', () => {
     });
 
     it('says the quiz was never tried instead of showing zeroes', () => {
-        const store = withStats([]);
+        const store = signedInStore();
 
-        renderWithProviders(<QuizCard quiz={quiz} />, { store });
+        renderWithProviders(<QuizCard quiz={quiz} stats={null} />, { store });
 
         expect(screen.getByText('not tried yet')).toBeInTheDocument();
         expect(screen.queryByText(/0%/)).not.toBeInTheDocument();
@@ -137,9 +133,9 @@ describe('QuizCard statistics', () => {
     // Grouped, not spread: as two separate items of a justify-between row the
     // pencil drifted into the middle of a card with a short title.
     it('keeps both actions in one row', () => {
-        const store = withStats([]);
+        const store = signedInStore();
 
-        renderWithProviders(<QuizCard quiz={quiz} />, { store });
+        renderWithProviders(<QuizCard quiz={quiz} stats={null} />, { store });
 
         // The edit control is an anchor styled as a button, so it is found by its
         // label rather than by a link role.
@@ -160,38 +156,26 @@ describe('QuizCard verdict dot', () => {
         const store = makeStore();
 
         signIn(store);
-        store.dispatch(
-            fetchOverallStats.fulfilled(
-                {
+
+        const { container } = renderWithProviders(
+            <QuizCard
+                quiz={quiz}
+                stats={{
                     count: 1,
                     best: 80,
                     average: 80,
                     last: 80,
-                    quizzes: [
+                    history: [
                         {
-                            quizId: 'quiz-1',
-                            title: 'Anatomy',
-                            count: 1,
-                            best: 80,
-                            average: 80,
-                            last: 80,
-                            history: [
-                                {
-                                    percent: 80,
-                                    createdAt: '2026-12-01T10:00:00.000Z',
-                                    passed,
-                                },
-                            ],
+                            percent: 80,
+                            createdAt: '2026-12-01T10:00:00.000Z',
+                            passed,
                         },
                     ],
-                },
-                'test-request'
-            ) as never
+                }}
+            />,
+            { store }
         );
-
-        const { container } = renderWithProviders(<QuizCard quiz={quiz} />, {
-            store,
-        });
 
         return container.querySelector('[aria-hidden]');
     };
