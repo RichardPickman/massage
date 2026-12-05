@@ -123,7 +123,14 @@
         "removeFailed": "Quiz was not removed",
         "failedToRemove": "Failed to remove quiz",
         "emptyQuestions": "This quiz has no questions yet.",
-        "questions_other": "{{count}} questions"
+        "questions_other": "{{count}} questions",
+        "stats": {
+            "notTried": "not tried yet",
+            "summary": "average {{average}}% · last {{last}}% · {{count}} attempts",
+            "summary_one": "average {{average}}% · last {{last}}% · {{count}} attempt",
+            "passed": "Last attempt passed",
+            "failed": "Last attempt failed"
+        }
     },
     "quiz": {
         "questionOf": "Question {{current}} of {{total}}",

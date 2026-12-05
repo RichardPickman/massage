@@ -124,7 +124,15 @@
         "removeBody": "{{title}} zostanie trwale usunięty. Tej operacji nie można cofnąć.",
         "removeFailed": "Nie udało się usunąć testu",
         "failedToRemove": "Nie udało się usunąć testu",
-        "emptyQuestions": "Ten test nie ma jeszcze pytań."
+        "emptyQuestions": "Ten test nie ma jeszcze pytań.",
+        "stats": {
+            "notTried": "jeszcze nie próbowano",
+            "summary": "średnio {{average}}% · ostatnio {{last}}% · {{count}} podejść",
+            "summary_one": "średnio {{average}}% · ostatnio {{last}}% · {{count}} podejście",
+            "summary_few": "średnio {{average}}% · ostatnio {{last}}% · {{count}} podejścia",
+            "passed": "Ostatnia próba zaliczona",
+            "failed": "Ostatnia próba niezaliczona"
+        }
     },
     "quiz": {
         "questionOf": "Pytanie {{current}} z {{total}}",
