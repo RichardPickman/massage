@@ -126,10 +126,11 @@
         "questions_other": "{{count}} questions",
         "stats": {
             "notTried": "not tried yet",
-            "summary": "average {{average}}% · last {{last}}% · {{count}} attempts",
-            "summary_one": "average {{average}}% · last {{last}}% · {{count}} attempt",
             "passed": "Last attempt passed",
-            "failed": "Last attempt failed"
+            "failed": "Last attempt failed",
+            "averageShort": "avg",
+            "lastShort": "last",
+            "attemptsShort": "attempts"
         }
     },
     "quiz": {

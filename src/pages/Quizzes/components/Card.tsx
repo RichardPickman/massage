@@ -110,7 +110,7 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                         {t('quizzes.questions', { count: questionCount })}
                     </p>
                     {mine && mine.count > 0 ? (
-                        <p className="mt-auto flex items-center gap-1.5 pt-3 text-xs tabular-nums text-muted-foreground">
+                        <p className="mt-auto flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-3 text-xs tabular-nums text-muted-foreground">
                             {/* Colour lives on the dot alone: three tinted numbers
                                 read as a traffic light and make the card noisy. */}
                             <span
@@ -123,6 +123,9 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                                         : 'size-2 shrink-0 rounded-full bg-amber-500'
                                 }
                             />
+                            {/* Two joins instead of one sentence: on a phone the
+                                line wraps, and a wrapped sentence breaks mid-phrase.
+                                The short labels let it wrap between the three facts. */}
                             <span
                                 title={
                                     lastPassed === null
@@ -132,11 +135,22 @@ export const QuizCard = ({ quiz, stats = null }: QuizCardProps) => {
                                         : t('quizzes.stats.failed')
                                 }
                             >
-                                {t('quizzes.stats.summary', {
-                                    count: mine.count,
-                                    average: mine.average,
-                                    last: mine.last,
-                                })}
+                                <b className="font-medium text-foreground">
+                                    {mine.average}%
+                                </b>{' '}
+                                {t('quizzes.stats.averageShort')}
+                            </span>
+                            <span aria-hidden className="text-border">
+                                ·
+                            </span>
+                            <span>
+                                {mine.last}% {t('quizzes.stats.lastShort')}
+                            </span>
+                            <span aria-hidden className="text-border">
+                                ·
+                            </span>
+                            <span>
+                                {mine.count}× {t('quizzes.stats.attemptsShort')}
                             </span>
                         </p>
                     ) : (
